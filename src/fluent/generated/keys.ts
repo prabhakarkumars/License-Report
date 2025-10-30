@@ -13,9 +13,37 @@ declare global {
                         table: 'sys_ui_page'
                         id: '8ae04950f8b6403a8ad89078e9cce3a0'
                     }
+                    'license-track-1': {
+                        table: 'x_hete_hex_sn_lice_customer_licenses_track'
+                        id: '4995839bc313489e9585da912b045742'
+                    }
+                    'license-track-2': {
+                        table: 'x_hete_hex_sn_lice_customer_licenses_track'
+                        id: '9815a00d0ab14deeaa09004511a4fba7'
+                    }
+                    'license-track-3': {
+                        table: 'x_hete_hex_sn_lice_customer_licenses_track'
+                        id: '6cb5633134524ed58285ff7c8609b8c1'
+                    }
+                    'license-track-4': {
+                        table: 'x_hete_hex_sn_lice_customer_licenses_track'
+                        id: 'd7080f8c4f53498492207e308e44d2b1'
+                    }
                     package_json: {
                         table: 'sys_module'
                         id: '5440c95a855d42f49060ca301691bd9b'
+                    }
+                    'sample-license-1': {
+                        table: 'alm_license'
+                        id: 'e2080ec10182428fba6f7a7fa170604f'
+                    }
+                    'sample-license-2': {
+                        table: 'alm_license'
+                        id: 'c49f4ed0331c40cba09fdf7c67e59b03'
+                    }
+                    'sample-license-3': {
+                        table: 'alm_license'
+                        id: 'b451104e5c0945978ac5767cc5ff8d42'
                     }
                     'x_hete_license_6h4/html2canvas-AvHaH138': {
                         table: 'sys_ux_lib_asset'
