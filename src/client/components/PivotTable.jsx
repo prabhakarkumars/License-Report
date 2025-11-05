@@ -4,7 +4,7 @@ import './PivotTable.css';
 
 /**
  * Pivot Table Component that replicates the exact Combined Report structure with sub-columns
- * Shows Customer Names as columns with 4 sub-columns each, License SKUs as rows
+ * Shows Customer Names as columns with 4 sub-columns each, License SKUs + PR Contracts as rows
  */
 const PivotTable = () => {
     const [data, setData] = useState(null);
@@ -68,7 +68,7 @@ const PivotTable = () => {
             const excelData = [];
 
             // Header Row 1: Customer Names (spanning 4 columns each)
-            const headerRow1 = ['License SKU'];
+            const headerRow1 = ['License SKU', 'PR Contract'];
             data.customers.forEach(customer => {
                 headerRow1.push(customer, '', '', ''); // Customer name spans 4 columns
             });
@@ -76,7 +76,7 @@ const PivotTable = () => {
             excelData.push(headerRow1);
 
             // Header Row 2: Sub-column labels
-            const headerRow2 = [''];
+            const headerRow2 = ['', ''];
             data.customers.forEach(() => {
                 subColumns.forEach(subCol => {
                     headerRow2.push(subCol.label);
@@ -89,7 +89,7 @@ const PivotTable = () => {
 
             // Data rows
             data.pivotTable.forEach(row => {
-                const dataRow = [row.license];
+                const dataRow = [row.license, row.prContract];
                 
                 // Customer data
                 data.customers.forEach(customer => {
@@ -110,7 +110,7 @@ const PivotTable = () => {
             });
 
             // Total row
-            const totalRow = ['Total'];
+            const totalRow = ['Total', ''];
             data.customers.forEach(customer => {
                 const customerTotals = data.columnTotals[customer] || {};
                 subColumns.forEach(subCol => {
@@ -129,7 +129,7 @@ const PivotTable = () => {
             const ws = XLSX.utils.aoa_to_sheet(excelData);
 
             // Set column widths
-            const colWidths = [{ wch: 50 }]; // License SKU column
+            const colWidths = [{ wch: 50 }, { wch: 20 }]; // License SKU and PR Contract columns
             data.customers.forEach(() => {
                 colWidths.push({ wch: 15 }, { wch: 15 }, { wch: 15 }, { wch: 15 }); // 4 sub-columns per customer
             });
@@ -138,7 +138,7 @@ const PivotTable = () => {
 
             // Merge cells for customer headers
             const merges = [];
-            let colIndex = 1;
+            let colIndex = 2; // Start after License SKU and PR Contract columns
             data.customers.forEach((customer, customerIndex) => {
                 // Merge customer name across 4 columns
                 merges.push({
@@ -201,8 +201,8 @@ const PivotTable = () => {
                 { key: 'sellingPriceUnit', label: 'Selling Price/Unit' }
             ];
 
-            // Split customers into groups of 3 for readable pages
-            const customersPerPage = 3;
+            // Split customers into groups of 2 for readable pages (reduced due to wider table)
+            const customersPerPage = 2;
             const customerGroups = [];
             for (let i = 0; i < data.customers.length; i += customersPerPage) {
                 customerGroups.push(data.customers.slice(i, i + customersPerPage));
@@ -219,7 +219,7 @@ const PivotTable = () => {
                     <div class="page" ${isLastPage ? '' : 'style="page-break-after: always;"'}>
                         <div class="header">
                             <h1>Combined Report - Page ${pageIndex + 1} of ${customerGroups.length}</h1>
-                            <p>License Allocation Report</p>
+                            <p>License Allocation Report with PR Contracts</p>
                             <p>Generated on: ${dateStr}</p>
                             <p>Customers: ${customerGroup.join(', ')}</p>
                         </div>
@@ -229,6 +229,7 @@ const PivotTable = () => {
                                 <!-- Customer header row -->
                                 <tr>
                                     <th class="row-header" rowspan="2">License SKU</th>
+                                    <th class="pr-contract-header" rowspan="2">PR Contract</th>
                 `;
 
                 // Add customer headers for this page
@@ -260,6 +261,7 @@ const PivotTable = () => {
                     pageHTML += `
                         <tr class="data-row">
                             <td class="row-label">${row.license}</td>
+                            <td class="pr-contract-cell">${row.prContract}</td>
                     `;
 
                     customerGroup.forEach(customer => {
@@ -280,6 +282,7 @@ const PivotTable = () => {
                 pageHTML += `
                             <tr class="totals-row">
                                 <td class="total-label"><strong>Total</strong></td>
+                                <td class="pr-contract-total"></td>
                 `;
 
                 customerGroup.forEach(customer => {
@@ -344,13 +347,13 @@ const PivotTable = () => {
                         .pivot-table {
                             width: 100%;
                             border-collapse: collapse;
-                            font-size: 11px;
+                            font-size: 10px;
                             background-color: #ffffff;
                             margin-bottom: 30px;
                         }
                         .pivot-table th, .pivot-table td {
                             border: 1px solid #dee2e6;
-                            padding: 6px 8px;
+                            padding: 4px 6px;
                             text-align: center;
                             word-wrap: break-word;
                         }
@@ -358,62 +361,72 @@ const PivotTable = () => {
                             text-align: left !important;
                             font-weight: 500;
                             background-color: #f8f9fa;
-                            width: 40%;
-                            font-size: 10px;
+                            width: 35%;
+                            font-size: 9px;
                             line-height: 1.3;
+                        }
+                        .pr-contract-header, .pr-contract-cell {
+                            text-align: center !important;
+                            font-weight: 500;
+                            background-color: #e3f2fd;
+                            width: 15%;
+                            font-size: 9px;
                         }
                         .customer-header {
                             background-color: #d1ecf1 !important;
                             color: #0c5460 !important;
                             font-weight: 700;
-                            font-size: 12px;
+                            font-size: 10px;
                         }
                         .sub-column-header {
                             background-color: #f8f9fa !important;
                             font-weight: 600;
                             color: #495057;
-                            font-size: 9px;
-                            width: 15%;
+                            font-size: 8px;
+                            width: 12.5%;
                         }
                         .data-cell {
                             text-align: right !important;
                             font-family: 'Courier New', monospace;
-                            font-size: 10px;
+                            font-size: 8px;
                         }
                         .column-total {
                             text-align: right !important;
                             font-weight: 700;
                             color: #155724;
                             background-color: #d4edda !important;
-                            font-size: 10px;
+                            font-size: 8px;
                         }
                         .total-label {
                             background-color: #c3e6cb !important;
                             font-weight: 700;
                             color: #155724;
                             text-align: left !important;
-                            font-size: 11px;
+                            font-size: 9px;
+                        }
+                        .pr-contract-total {
+                            background-color: #c3e6cb !important;
                         }
                         .totals-row {
                             background-color: #d4edda;
                         }
                         @page {
                             size: A4 landscape;
-                            margin: 0.75in;
+                            margin: 0.5in;
                         }
                         @media print {
                             body { 
                                 padding: 0;
-                                font-size: 10px;
+                                font-size: 8px;
                             }
                             .page {
-                                padding: 10px 0;
+                                padding: 5px 0;
                             }
                             .pivot-table { 
-                                font-size: 9px;
+                                font-size: 7px;
                             }
                             .pivot-table th, .pivot-table td {
-                                padding: 4px 6px;
+                                padding: 2px 3px;
                             }
                         }
                     </style>
@@ -437,7 +450,7 @@ const PivotTable = () => {
             printWindow.document.write(printHTML);
             printWindow.document.close();
 
-            alert(`PDF will be generated in ${customerGroups.length} readable pages (${customersPerPage} customers per page). Each page will be clearly readable with proper font sizes.`);
+            alert(`PDF will be generated in ${customerGroups.length} readable pages (${customersPerPage} customers per page). Each page will show license-contract combinations clearly.`);
 
         } catch (error) {
             console.error('Error exporting to PDF:', error);
@@ -547,6 +560,7 @@ const PivotTable = () => {
                         {/* Customer header row */}
                         <tr>
                             <th className="row-header sticky-header" rowSpan="2">License SKU</th>
+                            <th className="pr-contract-header sticky-header" rowSpan="2">PR Contract</th>
                             {data.customers.map((customer, index) => (
                                 <th key={index} className="customer-header sticky-header" colSpan="4">
                                     {customer}
@@ -576,6 +590,9 @@ const PivotTable = () => {
                                 <td className="row-label sticky-column">
                                     {row.license}
                                 </td>
+                                <td className="pr-contract-cell sticky-column">
+                                    {row.prContract}
+                                </td>
                                 {data.customers.map((customer, customerIndex) => {
                                     const customerData = row.data[customer] || {};
                                     return subColumns.map((subCol, subIndex) => (
@@ -596,6 +613,9 @@ const PivotTable = () => {
                         <tr className="totals-row">
                             <td className="total-label sticky-column">
                                 <strong>Total</strong>
+                            </td>
+                            <td className="pr-contract-total sticky-column">
+                                <strong></strong>
                             </td>
                             {data.customers.map((customer, customerIndex) => {
                                 const customerTotals = data.columnTotals[customer] || {};
@@ -625,6 +645,10 @@ const PivotTable = () => {
                     <div className="stat-item">
                         <span className="stat-label">Unique License SKUs:</span>
                         <span className="stat-value">{data.licenses.length}</span>
+                    </div>
+                    <div className="stat-item">
+                        <span className="stat-label">License-Contract Combinations:</span>
+                        <span className="stat-value">{data.uniqueLicenseContracts || data.pivotTable.length}</span>
                     </div>
                     <div className="stat-item">
                         <span className="stat-label">Total Allocated Units:</span>

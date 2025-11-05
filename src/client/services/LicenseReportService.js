@@ -8,24 +8,22 @@ export class LicenseReportService {
       
         this.tableName = 'x_hete_hex_sn_lice_customer_licenses_track';
         
-        // Updated filter to focus on records with proper license references and exclude sample data
-        this.reportFilter = 'valid_from<=javascript:gs.endOfToday()^valid_till>=javascript:gs.beginningOfToday()^licenseISNOTEMPTY^customer.active=true^licenseNOT LIKEsample';
+        // Updated filter to include valid license references and exclude sample data
+        this.reportFilter = 'licenseISNOTEMPTY^customer.active=true^licenseNOT LIKEsample';
     }
 
     /**
      * Fetch the license report data with the exact same structure as Combined Report
-     * Now includes additional fields for sub-columns
+     * Now includes additional fields for sub-columns and PR Contract information
      */
     async fetchLicenseData() {
         try {
             const params = new URLSearchParams({
                 sysparm_query: this.reportFilter,
-                sysparm_fields: 'customer.name,customer.sys_id,license.license.name,license.license.sys_id,alloted_units,rpt_costxunits,cost_price_unit_v1,selling_price_unit,sys_id,license.license_details',
+                sysparm_fields: 'customer.name,customer.sys_id,license.license.name,license.license.sys_id,license.pr_contract,license.pr_contract.vendor_contract,license.pr_contract.number,license.licence_details,alloted_units,rpt_costxunits,cost_price_unit_v1,selling_price_unit,sys_id',
                 sysparm_display_value: 'all',
                 sysparm_limit: '1000'
             });
-
-            console.log('Fetching license data with query:', this.reportFilter);
 
             const response = await fetch(`${this.baseURL}/${this.tableName}?${params}`, {
                 method: 'GET',
@@ -41,7 +39,7 @@ export class LicenseReportService {
             }
 
             const data = await response.json();
-            console.log('Raw data received:', data.result);
+            console.log('Raw API Response:', data.result);
             return this.processDataForPivotTable(data.result || []);
         } catch (error) {
             console.error('Error fetching license data:', error);
@@ -52,37 +50,38 @@ export class LicenseReportService {
     /**
      * Process the raw data into pivot table format with sub-columns
      * Columns: Customer Names with sub-columns (Allocated Unit, Total Cost, Cost Price/Unit, Selling price/Unit)
-     * Rows: License SKU Names  
+     * Rows: License SKU + PR Contract combinations (each contract gets its own row)
      * Values: Aggregated values for each sub-column
      */
     processDataForPivotTable(rawData) {
-        console.log('Processing data for pivot table:', rawData);
-        
         const customerMap = new Map();
-        const licenseMap = new Map(); 
+        const licenseContractMap = new Map(); // Changed to handle license-contract combinations
         const pivotData = new Map();
+
+        console.log('Processing raw data:', rawData.length, 'records');
 
         // Process each record
         rawData.forEach((record, index) => {
-            console.log(`Processing record ${index}:`, record);
-            
             const customerName = record['customer.name']?.display_value || 'Unknown Customer';
             const customerSysId = record['customer.sys_id']?.value;
-            
-            // Try multiple paths for license name
-            let licenseName = record['license.license.name']?.display_value;
-            if (!licenseName) {
-                // Fallback to license details if name is not available
-                licenseName = record['license.license_details']?.display_value;
-            }
-            if (!licenseName) {
-                licenseName = 'Unknown License';
-                console.log('No license name found for record:', record);
-            }
-            
+            const licenseName = record['license.license.name']?.display_value || 
+                               record['license.licence_details']?.display_value || 'Unknown License';
             const licenseSysId = record['license.license.sys_id']?.value;
             
-            console.log(`Customer: ${customerName}, License: ${licenseName}`);
+            // Get PR Contract information - now using the correct field path
+            const prContractNumber = record['license.pr_contract.vendor_contract']?.display_value || 
+                                   record['license.pr_contract.number']?.display_value ||
+                                   record['license.pr_contract']?.display_value || 'No Contract';
+            const prContractSysId = record['license.pr_contract']?.value || 'no-contract';
+            
+            console.log(`Record ${index + 1}:`, {
+                customerName,
+                licenseName,
+                prContractNumber,
+                licenseSysId,
+                prContractSysId,
+                rawPrContract: record['license.pr_contract']
+            });
             
             // Parse all the sub-column values
             const allocatedUnits = parseFloat(record.alloted_units?.value || 0);
@@ -90,18 +89,26 @@ export class LicenseReportService {
             const costPriceUnit = parseFloat(record.cost_price_unit_v1?.value || 0);
             const sellingPriceUnit = parseFloat(record.selling_price_unit?.value || 0);
 
-            // Store unique customers and licenses
+            // Store unique customers
             if (customerSysId) {
                 customerMap.set(customerSysId, customerName);
             }
-            if (licenseSysId && licenseName !== 'Unknown License') {
-                licenseMap.set(licenseSysId, licenseName);
-            }
-
-            // Create pivot key
-            const pivotKey = `${customerSysId}|${licenseSysId || licenseName}`;
             
-            // Aggregate values for same customer-license combination
+            // Create unique license-contract combination key
+            const licenseContractKey = `${licenseSysId || 'unknown'}|${prContractSysId}`;
+            
+            // Store unique license-contract combinations
+            licenseContractMap.set(licenseContractKey, {
+                licenseName,
+                prContractNumber,
+                licenseSysId: licenseSysId || 'unknown',
+                prContractSysId
+            });
+
+            // Create pivot key for customer-license-contract combination
+            const pivotKey = `${customerSysId}|${licenseContractKey}`;
+            
+            // Aggregate values for same customer-license-contract combination
             if (pivotData.has(pivotKey)) {
                 const existing = pivotData.get(pivotKey);
                 pivotData.set(pivotKey, {
@@ -120,8 +127,8 @@ export class LicenseReportService {
             }
         });
 
-        console.log('Customer Map:', Array.from(customerMap.entries()));
-        console.log('License Map:', Array.from(licenseMap.entries()));
+        console.log('Unique license-contract combinations:', licenseContractMap.size);
+        console.log('License-contract combinations:', Array.from(licenseContractMap.entries()));
 
         // Convert to structured format
         const customers = Array.from(customerMap.entries()).map(([sysId, name]) => ({
@@ -129,18 +136,26 @@ export class LicenseReportService {
             name
         })).sort((a, b) => a.name.localeCompare(b.name));
 
-        const licenses = Array.from(licenseMap.entries()).map(([sysId, name]) => ({
-            sysId,
-            name
-        })).sort((a, b) => a.name.localeCompare(b.name));
+        const licenseContracts = Array.from(licenseContractMap.entries()).map(([key, data]) => ({
+            key,
+            ...data
+        })).sort((a, b) => {
+            // Sort by license name first, then by contract
+            const licenseCompare = a.licenseName.localeCompare(b.licenseName);
+            if (licenseCompare !== 0) return licenseCompare;
+            return a.prContractNumber.localeCompare(b.prContractNumber);
+        });
 
         // Build pivot table data structure
         const pivotTable = [];
         
-        licenses.forEach(license => {
+        licenseContracts.forEach(licenseContract => {
             const row = {
-                license: license.name,
-                licenseSysId: license.sysId,
+                license: licenseContract.licenseName,
+                prContract: licenseContract.prContractNumber,
+                licenseSysId: licenseContract.licenseSysId,
+                prContractSysId: licenseContract.prContractSysId,
+                licenseContractKey: licenseContract.key,
                 data: {},
                 rowTotals: {
                     allocatedUnits: 0,
@@ -151,7 +166,7 @@ export class LicenseReportService {
             };
 
             customers.forEach(customer => {
-                const pivotKey = `${customer.sysId}|${license.sysId}`;
+                const pivotKey = `${customer.sysId}|${licenseContract.key}`;
                 const values = pivotData.get(pivotKey) || {
                     allocatedUnits: 0,
                     totalCost: 0,
@@ -168,11 +183,11 @@ export class LicenseReportService {
                 row.rowTotals.sellingPriceUnit += values.sellingPriceUnit;
             });
 
-            // Only include rows that have data
-            if (row.rowTotals.allocatedUnits > 0 || row.rowTotals.totalCost > 0) {
-                pivotTable.push(row);
-            }
+            // Include all rows (even with zero data) to show all license-contract combinations
+            pivotTable.push(row);
         });
+
+        console.log('Pivot table rows:', pivotTable.length);
 
         // Calculate column totals
         const columnTotals = {};
@@ -207,23 +222,18 @@ export class LicenseReportService {
             grandTotals.sellingPriceUnit += customerTotals.sellingPriceUnit;
         });
 
-        console.log('Final processed data:', {
+        const result = {
             customers: customers.map(c => c.name),
-            licenses: licenses.map(l => l.name),
+            licenses: [...new Set(licenseContracts.map(lc => lc.licenseName))], // Unique license names only
             pivotTable,
             columnTotals,
             grandTotals,
-            rawDataCount: rawData.length
-        });
-
-        return {
-            customers: customers.map(c => c.name),
-            licenses: licenses.map(l => l.name),
-            pivotTable,
-            columnTotals,
-            grandTotals,
-            rawDataCount: rawData.length
+            rawDataCount: rawData.length,
+            uniqueLicenseContracts: licenseContracts.length
         };
+
+        console.log('Final processed data:', result);
+        return result;
     }
 
     /**
