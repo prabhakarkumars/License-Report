@@ -1,100 +1,9 @@
-/* Combined Report - Pivot Table with Sub-columns Styling - Updated for License + PR Contract columns */
+/* Combined Report - Pivot Table with FIXED PR Contract positioning */
 .pivot-container {
     font-family: 'SourceSansPro', Arial, sans-serif;
     padding: 20px;
     background-color: #f5f5f5;
     min-height: 100vh;
-}
-
-/* Report Header */
-.report-header {
-    background-color: #ffffff;
-    border: 1px solid #e0e0e0;
-    border-radius: 6px;
-    padding: 20px;
-    margin-bottom: 20px;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 15px;
-}
-
-.report-header h1 {
-    font-size: 24px;
-    font-weight: 600;
-    color: #2c3e50;
-    margin: 0;
-    flex: 1;
-}
-
-/* Excel Export Button */
-.export-excel-button {
-    background-color: #28a745;
-    color: white;
-    border: none;
-    padding: 12px 20px;
-    border-radius: 6px;
-    cursor: pointer;
-    font-size: 14px;
-    font-weight: 600;
-    transition: all 0.2s ease;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    white-space: nowrap;
-    min-width: 160px;
-    justify-content: center;
-    flex-shrink: 0;
-}
-
-.export-excel-button:hover {
-    background-color: #218838;
-    transform: translateY(-1px);
-    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
-}
-
-.export-excel-button:active {
-    transform: translateY(0);
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-}
-
-.report-info {
-    display: flex;
-    gap: 20px;
-    font-size: 14px;
-    color: #666;
-    flex-wrap: wrap;
-}
-
-.report-info span {
-    padding: 4px 8px;
-    background-color: #f8f9fa;
-    border: 1px solid #dee2e6;
-    border-radius: 3px;
-}
-
-/* Report Configuration */
-.report-config {
-    background-color: #ffffff;
-    border: 1px solid #e0e0e0;
-    border-radius: 6px;
-    padding: 16px;
-    margin-bottom: 20px;
-    display: flex;
-    gap: 30px;
-    flex-wrap: wrap;
-}
-
-.config-item {
-    font-size: 14px;
-    color: #444;
-}
-
-.config-item strong {
-    color: #2c3e50;
 }
 
 /* Pivot Table Wrapper */
@@ -114,10 +23,10 @@
     border-collapse: collapse;
     font-size: 12px;
     background-color: #ffffff;
-    min-width: 1800px; /* Increased minimum width for additional PR Contract column */
+    min-width: 1800px;
 }
 
-/* Headers */
+/* All table headers */
 .pivot-table th {
     background-color: #f8f9fa;
     border: 1px solid #dee2e6;
@@ -126,18 +35,25 @@
     font-weight: 600;
     color: #2c3e50;
     white-space: nowrap;
-    position: relative;
+    position: sticky;
+    top: 0;
+    z-index: 10;
 }
 
-.row-header {
+/* License SKU header - FIRST COLUMN */
+.license-sku-header {
     text-align: left !important;
-    min-width: 250px;
-    max-width: 250px;
+    min-width: 300px;
+    max-width: 300px;
     background-color: #e9ecef !important;
     font-size: 13px;
+    position: sticky;
+    left: 0;
+    top: 0;
+    z-index: 20;
 }
 
-/* PR Contract header styling */
+/* PR Contract header - SECOND COLUMN, immediately after License SKU */
 .pr-contract-header {
     text-align: center !important;
     min-width: 150px;
@@ -146,9 +62,13 @@
     color: #1976d2 !important;
     font-weight: 700;
     font-size: 13px;
+    position: sticky;
+    left: 300px; /* Positioned exactly after License SKU (300px) */
+    top: 0;
+    z-index: 20;
 }
 
-/* Customer header (spans 4 sub-columns) */
+/* Customer headers */
 .customer-header {
     background-color: #d1ecf1 !important;
     color: #0c5460 !important;
@@ -168,6 +88,7 @@
     padding: 6px 4px;
 }
 
+/* Total headers */
 .total-header {
     background-color: #d4edda !important;
     color: #155724 !important;
@@ -185,52 +106,7 @@
     padding: 6px 4px;
 }
 
-/* Sticky positioning */
-.sticky-header {
-    position: sticky;
-    top: 0;
-    z-index: 10;
-}
-
-.sticky-column {
-    position: sticky;
-    z-index: 5;
-    background-color: #ffffff !important;
-}
-
-/* First sticky column (License SKU) */
-.row-label.sticky-column {
-    left: 0;
-    border-right: 2px solid #dee2e6;
-}
-
-.row-header.sticky-header {
-    left: 0;
-    z-index: 15;
-}
-
-/* Second sticky column (PR Contract) */
-.pr-contract-cell.sticky-column {
-    left: 250px; /* Position after License SKU column */
-    border-right: 2px solid #dee2e6;
-}
-
-.pr-contract-header.sticky-header {
-    left: 250px; /* Position after License SKU column */
-    z-index: 15;
-}
-
-.pr-contract-total.sticky-column {
-    left: 250px; /* Position after License SKU column */
-    border-right: 2px solid #dee2e6;
-}
-
-.total-label.sticky-column {
-    left: 0;
-    z-index: 6;
-}
-
-/* Data Cells */
+/* All table data cells */
 .pivot-table td {
     border: 1px solid #dee2e6;
     padding: 6px 4px;
@@ -239,38 +115,42 @@
     font-size: 11px;
 }
 
-.row-label {
+/* License SKU data cells - FIRST COLUMN */
+.license-sku-cell {
     text-align: left !important;
     font-weight: 500;
     color: #2c3e50;
     padding: 8px 12px;
-    background-color: #f8f9fa;
-    min-width: 250px;
-    max-width: 250px;
+    background-color: #f8f9fa !important;
+    min-width: 300px;
+    max-width: 300px;
     word-wrap: break-word;
     font-size: 12px;
+    position: sticky;
+    left: 0;
+    z-index: 5;
+    border-right: 2px solid #dee2e6;
 }
 
-/* PR Contract cell styling */
+/* PR Contract data cells - SECOND COLUMN */
 .pr-contract-cell {
     text-align: center !important;
     font-weight: 500;
     color: #1976d2;
     padding: 6px 8px;
-    background-color: #f3f9ff;
+    background-color: #f3f9ff !important;
     min-width: 150px;
     max-width: 150px;
     word-wrap: break-word;
     font-size: 11px;
     font-family: 'Courier New', monospace;
+    position: sticky;
+    left: 300px; /* Positioned exactly after License SKU */
+    z-index: 5;
+    border-right: 2px solid #dee2e6;
 }
 
-.pr-contract-total {
-    background-color: #c3e6cb !important;
-    min-width: 150px;
-    max-width: 150px;
-}
-
+/* Regular data cells */
 .data-cell {
     text-align: right !important;
     font-family: 'Courier New', monospace;
@@ -295,7 +175,7 @@
     padding: 4px 6px;
 }
 
-/* Footer Totals */
+/* Footer row styles */
 .pivot-table tfoot tr {
     background-color: #d4edda;
 }
@@ -306,6 +186,22 @@
     color: #155724;
     text-align: left !important;
     font-size: 12px;
+    position: sticky;
+    left: 0;
+    z-index: 5;
+    min-width: 300px;
+    max-width: 300px;
+    border-right: 2px solid #dee2e6;
+}
+
+.pr-contract-total {
+    background-color: #c3e6cb !important;
+    min-width: 150px;
+    max-width: 150px;
+    position: sticky;
+    left: 300px;
+    z-index: 5;
+    border-right: 2px solid #dee2e6;
 }
 
 .column-total {
@@ -330,7 +226,7 @@
     padding: 4px 6px;
 }
 
-/* Data Row Hover */
+/* Row hover effects */
 .data-row:hover {
     background-color: #f8f9fa;
 }
@@ -453,7 +349,7 @@
     margin-bottom: 20px;
 }
 
-/* Enhanced styling for sub-columns */
+/* Enhanced styling for visual separation */
 .pivot-table thead tr:first-child th {
     border-bottom: none;
 }
@@ -462,13 +358,8 @@
     border-top: none;
 }
 
-/* Customer grouping visual separation */
 .customer-header + .customer-header {
     border-left: 3px solid #17a2b8;
-}
-
-.sub-column-header:nth-child(4n+3) { /* Adjusted for the PR Contract column offset */
-    border-left: 2px solid #6c757d;
 }
 
 /* Responsive Design */
@@ -481,6 +372,21 @@
         min-width: 1600px;
     }
     
+    .license-sku-header,
+    .license-sku-cell,
+    .total-label {
+        min-width: 250px;
+        max-width: 250px;
+    }
+    
+    .pr-contract-header,
+    .pr-contract-cell,
+    .pr-contract-total {
+        min-width: 120px;
+        max-width: 120px;
+        left: 250px; /* Adjusted for smaller License SKU column */
+    }
+    
     .sub-column-header,
     .data-cell,
     .row-total,
@@ -489,47 +395,27 @@
         min-width: 80px;
         max-width: 80px;
     }
+}
+
+@media (max-width: 1400px) {
+    .pivot-table {
+        font-size: 11px;
+        min-width: 1400px;
+    }
     
-    .row-header,
-    .row-label {
-        min-width: 200px;
-        max-width: 200px;
+    .license-sku-header,
+    .license-sku-cell,
+    .total-label {
+        min-width: 220px;
+        max-width: 220px;
     }
     
     .pr-contract-header,
     .pr-contract-cell,
     .pr-contract-total {
-        min-width: 120px;
-        max-width: 120px;
-    }
-    
-    /* Update sticky positioning for smaller screens */
-    .pr-contract-cell.sticky-column,
-    .pr-contract-header.sticky-header,
-    .pr-contract-total.sticky-column {
-        left: 200px;
-    }
-}
-
-@media (max-width: 1400px) {
-    .report-info {
-        flex-direction: column;
-        gap: 10px;
-    }
-    
-    .report-config {
-        flex-direction: column;
-        gap: 15px;
-    }
-    
-    .summary-stats {
-        flex-direction: column;
-        gap: 15px;
-    }
-    
-    .pivot-table {
-        font-size: 11px;
-        min-width: 1400px;
+        min-width: 100px;
+        max-width: 100px;
+        left: 220px;
     }
     
     .sub-column-header,
@@ -540,46 +426,11 @@
         min-width: 70px;
         max-width: 70px;
     }
-    
-    .row-header,
-    .row-label {
-        min-width: 180px;
-        max-width: 180px;
-    }
-    
-    .pr-contract-header,
-    .pr-contract-cell,
-    .pr-contract-total {
-        min-width: 100px;
-        max-width: 100px;
-    }
-    
-    /* Update sticky positioning for smaller screens */
-    .pr-contract-cell.sticky-column,
-    .pr-contract-header.sticky-header,
-    .pr-contract-total.sticky-column {
-        left: 180px;
-    }
 }
 
 @media (max-width: 768px) {
     .pivot-container {
         padding: 10px;
-    }
-    
-    .report-header {
-        flex-direction: column;
-        gap: 15px;
-        align-items: flex-start;
-    }
-    
-    .export-excel-button {
-        width: 100%;
-        justify-content: center;
-    }
-    
-    .report-header h1 {
-        font-size: 20px;
     }
     
     .pivot-table-wrapper {
@@ -591,8 +442,67 @@
         min-width: 1200px;
     }
     
-    .row-header,
-    .row-label {
+    .license-sku-header,
+    .license-sku-cell,
+    .total-label {
+        min-width: 180px;
+        max-width: 180px;
+    }
+    
+    .pr-contract-header,
+    .pr-contract-cell,
+    .pr-contract-total {
+        min-width: 90px;
+        max-width: 90px;
+        left: 180px;
+    }
+    
+    .sub-column-header,
+    .data-cell,
+    .row-total,
+    .column-total,
+    .grand-total {
+        min-width: 65px;
+        max-width: 65px;
+        padding: 3px 2px;
+    }
+}
+
+/* Print Styles */
+@media print {
+    .pivot-container {
+        background-color: white;
+        padding: 0;
+    }
+    
+    .report-actions,
+    .refresh-button {
+        display: none;
+    }
+    
+    .pivot-table-wrapper {
+        box-shadow: none;
+        border: 1px solid #000;
+        max-height: none;
+        overflow: visible;
+    }
+    
+    .pivot-table {
+        font-size: 8px;
+    }
+    
+    .license-sku-header,
+    .license-sku-cell,
+    .total-label,
+    .pr-contract-header,
+    .pr-contract-cell,
+    .pr-contract-total {
+        position: static;
+    }
+    
+    .license-sku-header,
+    .license-sku-cell,
+    .total-label {
         min-width: 150px;
         max-width: 150px;
     }
@@ -609,67 +519,7 @@
     .row-total,
     .column-total,
     .grand-total {
-        min-width: 65px;
-        max-width: 65px;
-        padding: 3px 2px;
-    }
-    
-    /* Update sticky positioning for mobile */
-    .pr-contract-cell.sticky-column,
-    .pr-contract-header.sticky-header,
-    .pr-contract-total.sticky-column {
-        left: 150px;
-    }
-}
-
-/* Print Styles */
-@media print {
-    .pivot-container {
-        background-color: white;
-        padding: 0;
-    }
-    
-    .report-actions,
-    .refresh-button,
-    .export-excel-button {
-        display: none;
-    }
-    
-    .pivot-table-wrapper {
-        box-shadow: none;
-        border: 1px solid #000;
-        max-height: none;
-        overflow: visible;
-    }
-    
-    .pivot-table {
-        font-size: 8px;
-    }
-    
-    .sticky-header,
-    .sticky-column {
-        position: static;
-    }
-    
-    .sub-column-header,
-    .data-cell,
-    .row-total,
-    .column-total,
-    .grand-total {
         min-width: 60px;
         max-width: 60px;
-    }
-    
-    .row-header,
-    .row-label {
-        min-width: 120px;
-        max-width: 120px;
-    }
-    
-    .pr-contract-header,
-    .pr-contract-cell,
-    .pr-contract-total {
-        min-width: 80px;
-        max-width: 80px;
     }
 }
