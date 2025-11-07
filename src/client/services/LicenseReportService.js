@@ -52,10 +52,11 @@ export class LicenseReportService {
      * Columns: Customer Names with sub-columns (Allocated Unit, Total Cost, Cost Price/Unit, Selling price/Unit)
      * Rows: License SKU + PR Contract combinations (each contract gets its own row)
      * Values: Aggregated values for each sub-column
+     * IMPORTANT: Cost Price/Unit and Selling Price/Unit are AVERAGED, not SUMMED
      */
     processDataForPivotTable(rawData) {
         const customerMap = new Map();
-        const licenseContractMap = new Map(); // Changed to handle license-contract combinations
+        const licenseContractMap = new Map(); 
         const pivotData = new Map();
 
         console.log('Processing raw data:', rawData.length, 'records');
@@ -78,9 +79,8 @@ export class LicenseReportService {
                 customerName,
                 licenseName,
                 prContractNumber,
-                licenseSysId,
-                prContractSysId,
-                rawPrContract: record['license.pr_contract']
+                costPriceUnit: record.cost_price_unit_v1?.value,
+                sellingPriceUnit: record.selling_price_unit?.value
             });
             
             // Parse all the sub-column values
@@ -108,27 +108,34 @@ export class LicenseReportService {
             // Create pivot key for customer-license-contract combination
             const pivotKey = `${customerSysId}|${licenseContractKey}`;
             
-            // Aggregate values for same customer-license-contract combination
+            // UPDATED AGGREGATION LOGIC: Track record counts for averaging
             if (pivotData.has(pivotKey)) {
                 const existing = pivotData.get(pivotKey);
                 pivotData.set(pivotKey, {
+                    // SUM: Allocated Units and Total Cost
                     allocatedUnits: existing.allocatedUnits + allocatedUnits,
                     totalCost: existing.totalCost + totalCost,
-                    costPriceUnit: existing.costPriceUnit + costPriceUnit,
-                    sellingPriceUnit: existing.sellingPriceUnit + sellingPriceUnit
+                    
+                    // AVERAGE: Cost Price/Unit and Selling Price/Unit
+                    costPriceUnitSum: existing.costPriceUnitSum + costPriceUnit,
+                    sellingPriceUnitSum: existing.sellingPriceUnitSum + sellingPriceUnit,
+                    recordCount: existing.recordCount + 1
                 });
             } else {
                 pivotData.set(pivotKey, {
+                    // SUM: Allocated Units and Total Cost
                     allocatedUnits,
                     totalCost,
-                    costPriceUnit,
-                    sellingPriceUnit
+                    
+                    // AVERAGE: Cost Price/Unit and Selling Price/Unit
+                    costPriceUnitSum: costPriceUnit,
+                    sellingPriceUnitSum: sellingPriceUnit,
+                    recordCount: 1
                 });
             }
         });
 
         console.log('Unique license-contract combinations:', licenseContractMap.size);
-        console.log('License-contract combinations:', Array.from(licenseContractMap.entries()));
 
         // Convert to structured format
         const customers = Array.from(customerMap.entries()).map(([sysId, name]) => ({
@@ -160,79 +167,130 @@ export class LicenseReportService {
                 rowTotals: {
                     allocatedUnits: 0,
                     totalCost: 0,
-                    costPriceUnit: 0,
-                    sellingPriceUnit: 0
+                    costPriceUnitSum: 0,
+                    sellingPriceUnitSum: 0,
+                    recordCount: 0
                 }
             };
 
             customers.forEach(customer => {
                 const pivotKey = `${customer.sysId}|${licenseContract.key}`;
-                const values = pivotData.get(pivotKey) || {
-                    allocatedUnits: 0,
-                    totalCost: 0,
-                    costPriceUnit: 0,
-                    sellingPriceUnit: 0
-                };
+                const rawValues = pivotData.get(pivotKey);
                 
-                row.data[customer.name] = values;
-                
-                // Add to row totals
-                row.rowTotals.allocatedUnits += values.allocatedUnits;
-                row.rowTotals.totalCost += values.totalCost;
-                row.rowTotals.costPriceUnit += values.costPriceUnit;
-                row.rowTotals.sellingPriceUnit += values.sellingPriceUnit;
+                if (rawValues) {
+                    // Calculate averages for pricing fields
+                    const values = {
+                        allocatedUnits: rawValues.allocatedUnits,
+                        totalCost: rawValues.totalCost,
+                        costPriceUnit: rawValues.recordCount > 0 ? rawValues.costPriceUnitSum / rawValues.recordCount : 0,
+                        sellingPriceUnit: rawValues.recordCount > 0 ? rawValues.sellingPriceUnitSum / rawValues.recordCount : 0
+                    };
+                    
+                    row.data[customer.name] = values;
+                    
+                    // Add to row totals (keep sums for averaging later)
+                    row.rowTotals.allocatedUnits += rawValues.allocatedUnits;
+                    row.rowTotals.totalCost += rawValues.totalCost;
+                    row.rowTotals.costPriceUnitSum += rawValues.costPriceUnitSum;
+                    row.rowTotals.sellingPriceUnitSum += rawValues.sellingPriceUnitSum;
+                    row.rowTotals.recordCount += rawValues.recordCount;
+                } else {
+                    // No data for this customer-license-contract combination
+                    row.data[customer.name] = {
+                        allocatedUnits: 0,
+                        totalCost: 0,
+                        costPriceUnit: 0,
+                        sellingPriceUnit: 0
+                    };
+                }
             });
 
-            // Include all rows (even with zero data) to show all license-contract combinations
+            // Calculate row total averages for pricing fields
+            const finalRowTotals = {
+                allocatedUnits: row.rowTotals.allocatedUnits,
+                totalCost: row.rowTotals.totalCost,
+                costPriceUnit: row.rowTotals.recordCount > 0 ? row.rowTotals.costPriceUnitSum / row.rowTotals.recordCount : 0,
+                sellingPriceUnit: row.rowTotals.recordCount > 0 ? row.rowTotals.sellingPriceUnitSum / row.rowTotals.recordCount : 0
+            };
+            
+            row.rowTotals = finalRowTotals;
+
+            // Include all rows to show all license-contract combinations
             pivotTable.push(row);
         });
 
         console.log('Pivot table rows:', pivotTable.length);
 
-        // Calculate column totals
+        // Calculate column totals with proper averaging
         const columnTotals = {};
         const grandTotals = {
             allocatedUnits: 0,
             totalCost: 0,
-            costPriceUnit: 0,
-            sellingPriceUnit: 0
+            costPriceUnitSum: 0,
+            sellingPriceUnitSum: 0,
+            recordCount: 0
         };
 
         customers.forEach(customer => {
             const customerTotals = {
                 allocatedUnits: 0,
                 totalCost: 0,
-                costPriceUnit: 0,
-                sellingPriceUnit: 0
+                costPriceUnitSum: 0,
+                sellingPriceUnitSum: 0,
+                recordCount: 0
             };
             
-            pivotTable.forEach(row => {
-                const values = row.data[customer.name] || {};
-                customerTotals.allocatedUnits += values.allocatedUnits || 0;
-                customerTotals.totalCost += values.totalCost || 0;
-                customerTotals.costPriceUnit += values.costPriceUnit || 0;
-                customerTotals.sellingPriceUnit += values.sellingPriceUnit || 0;
+            // Sum up raw values for this customer across all license-contract combinations
+            licenseContracts.forEach(licenseContract => {
+                const pivotKey = `${customer.sysId}|${licenseContract.key}`;
+                const rawValues = pivotData.get(pivotKey);
+                
+                if (rawValues) {
+                    customerTotals.allocatedUnits += rawValues.allocatedUnits;
+                    customerTotals.totalCost += rawValues.totalCost;
+                    customerTotals.costPriceUnitSum += rawValues.costPriceUnitSum;
+                    customerTotals.sellingPriceUnitSum += rawValues.sellingPriceUnitSum;
+                    customerTotals.recordCount += rawValues.recordCount;
+                }
             });
             
-            columnTotals[customer.name] = customerTotals;
+            // Calculate final averages for this customer
+            const finalCustomerTotals = {
+                allocatedUnits: customerTotals.allocatedUnits,
+                totalCost: customerTotals.totalCost,
+                costPriceUnit: customerTotals.recordCount > 0 ? customerTotals.costPriceUnitSum / customerTotals.recordCount : 0,
+                sellingPriceUnit: customerTotals.recordCount > 0 ? customerTotals.sellingPriceUnitSum / customerTotals.recordCount : 0
+            };
             
+            columnTotals[customer.name] = finalCustomerTotals;
+            
+            // Add to grand totals
             grandTotals.allocatedUnits += customerTotals.allocatedUnits;
             grandTotals.totalCost += customerTotals.totalCost;
-            grandTotals.costPriceUnit += customerTotals.costPriceUnit;
-            grandTotals.sellingPriceUnit += customerTotals.sellingPriceUnit;
+            grandTotals.costPriceUnitSum += customerTotals.costPriceUnitSum;
+            grandTotals.sellingPriceUnitSum += customerTotals.sellingPriceUnitSum;
+            grandTotals.recordCount += customerTotals.recordCount;
         });
+
+        // Calculate final grand total averages
+        const finalGrandTotals = {
+            allocatedUnits: grandTotals.allocatedUnits,
+            totalCost: grandTotals.totalCost,
+            costPriceUnit: grandTotals.recordCount > 0 ? grandTotals.costPriceUnitSum / grandTotals.recordCount : 0,
+            sellingPriceUnit: grandTotals.recordCount > 0 ? grandTotals.sellingPriceUnitSum / grandTotals.recordCount : 0
+        };
 
         const result = {
             customers: customers.map(c => c.name),
-            licenses: [...new Set(licenseContracts.map(lc => lc.licenseName))], // Unique license names only
+            licenses: [...new Set(licenseContracts.map(lc => lc.licenseName))], 
             pivotTable,
             columnTotals,
-            grandTotals,
+            grandTotals: finalGrandTotals,
             rawDataCount: rawData.length,
             uniqueLicenseContracts: licenseContracts.length
         };
 
-        console.log('Final processed data:', result);
+        console.log('Final processed data with averages:', result);
         return result;
     }
 
