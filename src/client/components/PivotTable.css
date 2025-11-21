@@ -114,7 +114,7 @@
     border-collapse: collapse;
     font-size: 12px;
     background-color: #ffffff;
-    min-width: 1800px;
+    min-width: 2000px; /* Increased minimum width for 6 license columns + customer data */
 }
 
 /* Headers */
@@ -137,118 +137,81 @@
     font-size: 13px;
 }
 
-/* License SKU Column Styling */
-.license-sku-header {
-    text-align: left !important;
-    min-width: 300px;
-    max-width: 300px;
-    background-color: #e9ecef !important;
-    font-size: 13px;
-    position: sticky;
-    left: 0;
-    z-index: 20;
-    border-right: 2px solid #dee2e6;
-}
-
+/* License SKU Header and Cell (First Column) */
+.license-sku-header,
 .license-sku-cell {
     text-align: left !important;
+    min-width: 250px;
+    max-width: 250px;
+    background-color: #f8f9fa !important;
+    font-size: 11px;
     font-weight: 500;
     color: #2c3e50;
-    padding: 8px 12px;
-    background-color: #f8f9fa;
-    min-width: 300px;
-    max-width: 300px;
-    word-wrap: break-word;
-    font-size: 12px;
     position: sticky;
     left: 0;
-    z-index: 5;
-    border-right: 2px solid #dee2e6;
-}
-
-/* SPECIFIC FIX: PR Contract Column - Force it to be the second column */
-.pivot-table thead tr th:nth-of-type(2).pr-contract-header {
-    text-align: center !important;
-    min-width: 150px !important;
-    max-width: 150px !important;
-    background-color: #e3f2fd !important;
-    color: #1976d2 !important;
-    font-size: 12px !important;
-    font-weight: 600 !important;
-    position: sticky !important;
-    left: 300px !important;
-    z-index: 15 !important;
-    border-right: 2px solid #dee2e6 !important;
-    order: 2 !important;
-}
-
-.pivot-table tbody tr td:nth-of-type(2).pr-contract-cell {
-    text-align: center !important;
-    font-weight: 500 !important;
-    color: #1976d2 !important;
-    padding: 6px 8px !important;
-    background-color: #f3f8ff !important;
-    min-width: 150px !important;
-    max-width: 150px !important;
-    word-wrap: break-word !important;
-    font-size: 11px !important;
-    position: sticky !important;
-    left: 300px !important;
-    z-index: 5 !important;
-    border-right: 2px solid #dee2e6 !important;
-    order: 2 !important;
-}
-
-.pivot-table tfoot tr td:nth-of-type(2).pr-contract-total {
-    background-color: #c3e6cb !important;
-    min-width: 150px !important;
-    max-width: 150px !important;
-    position: sticky !important;
-    left: 300px !important;
-    z-index: 5 !important;
-    border-right: 2px solid #dee2e6 !important;
-    order: 2 !important;
-}
-
-/* Fallback PR Contract Styling (if nth-of-type doesn't work) */
-.pr-contract-header {
-    text-align: center !important;
-    min-width: 150px;
-    max-width: 150px;
-    background-color: #e3f2fd !important;
-    color: #1976d2 !important;
-    font-size: 12px;
-    font-weight: 600;
-    position: sticky;
-    left: 300px;
     z-index: 15;
     border-right: 2px solid #dee2e6;
 }
 
+/* PR Contract Header and Cell (Second Column) */
+.pr-contract-header,
 .pr-contract-cell {
     text-align: center !important;
+    min-width: 120px;
+    max-width: 120px;
+    background-color: #e3f2fd !important;
+    font-size: 10px;
     font-weight: 500;
     color: #1976d2;
-    padding: 6px 8px;
-    background-color: #f3f8ff;
-    min-width: 150px;
-    max-width: 150px;
-    word-wrap: break-word;
-    font-size: 11px;
     position: sticky;
-    left: 300px;
-    z-index: 5;
+    left: 250px;
+    z-index: 14;
     border-right: 2px solid #dee2e6;
 }
 
-.pr-contract-total {
-    background-color: #c3e6cb !important;
-    min-width: 150px;
-    max-width: 150px;
-    position: sticky;
-    left: 300px;
-    z-index: 5;
-    border-right: 2px solid #dee2e6;
+/* NEW: 4 Additional License Columns */
+.purchased-for-header,
+.purchased-for-cell {
+    text-align: center !important;
+    min-width: 120px;
+    max-width: 120px;
+    background-color: #f3e5f5 !important;
+    font-size: 10px;
+    font-weight: 500;
+    color: #7b1fa2;
+}
+
+.total-purchased-units-header,
+.total-purchased-units-cell {
+    text-align: center !important;
+    min-width: 100px;
+    max-width: 100px;
+    background-color: #e8f5e8 !important;
+    font-size: 10px;
+    font-weight: 500;
+    color: #388e3c;
+}
+
+.available-units-header,
+.available-units-cell {
+    text-align: center !important;
+    min-width: 100px;
+    max-width: 100px;
+    background-color: #fff3e0 !important;
+    font-size: 10px;
+    font-weight: 500;
+    color: #f57c00;
+}
+
+.ims-cost-header,
+.ims-cost-cell {
+    text-align: right !important;
+    min-width: 100px;
+    max-width: 100px;
+    background-color: #fce4ec !important;
+    font-size: 10px;
+    font-weight: 500;
+    color: #c2185b;
 }
 
 /* Customer header (spans 4 sub-columns) */
@@ -362,7 +325,25 @@
     position: sticky;
     left: 0;
     z-index: 5;
-    border-right: 2px solid #dee2e6;
+}
+
+/* NEW: Total cells for the 4 additional columns */
+.pr-contract-total {
+    background-color: #c3e6cb !important;
+    font-weight: 700;
+    color: #155724;
+    position: sticky;
+    left: 250px;
+    z-index: 5;
+}
+
+.purchased-for-total,
+.total-purchased-units-total,
+.available-units-total,
+.ims-cost-total {
+    background-color: #c3e6cb !important;
+    font-weight: 700;
+    color: #155724;
 }
 
 .column-total {
@@ -432,7 +413,6 @@
 /* Report Actions */
 .report-actions {
     text-align: right;
-    margin-bottom: 20px;
 }
 
 .refresh-button {
@@ -451,62 +431,47 @@
     background-color: #0056b3;
 }
 
-/* Data Source Information Note */
+/* Data Source Note Styling */
 .data-source-note {
-    background-color: #ffffff;
+    background-color: #f8f9fa;
     border: 1px solid #dee2e6;
-    border-radius: 8px;
+    border-radius: 6px;
     padding: 20px;
-    margin-top: 30px;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    margin-bottom: 20px;
     font-size: 14px;
+    color: #495057;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
 }
 
 .data-source-note h3 {
     margin: 0 0 15px 0;
-    color: #495057;
-    font-size: 16px;
+    color: #2c3e50;
+    font-size: 18px;
     font-weight: 600;
-    display: flex;
-    align-items: center;
-    gap: 8px;
 }
 
 .data-source-note p {
     margin: 8px 0;
-    color: #6c757d;
     line-height: 1.5;
 }
 
-.data-source-note strong {
-    color: #495057;
-    font-weight: 600;
-}
-
 .data-source-note ul {
-    margin: 8px 0;
-    padding-left: 20px;
+    margin: 10px 0;
+    padding-left: 25px;
 }
 
 .data-source-note li {
-    margin: 6px 0;
-    color: #6c757d;
+    margin: 5px 0;
     line-height: 1.4;
 }
 
-.data-source-note li strong {
-    color: #495057;
-}
-
 .data-source-note code {
-    background-color: #f8f9fa;
-    border: 1px solid #e9ecef;
+    background-color: #e9ecef;
     padding: 3px 6px;
     border-radius: 4px;
     font-family: 'Courier New', monospace;
-    font-size: 12px;
-    color: #e83e8c;
-    font-weight: 500;
+    font-size: 13px;
+    color: #495057;
 }
 
 /* Loading States */
@@ -587,41 +552,31 @@
     border-left: 2px solid #6c757d;
 }
 
-/* Responsive Design - ONLY adjust PR Contract position */
+/* Responsive Design */
 @media (max-width: 1600px) {
     .pivot-container {
         padding: 15px;
     }
     
     .pivot-table {
-        min-width: 1600px;
+        min-width: 1800px;
     }
     
-    .license-sku-header, .license-sku-cell, .total-label {
-        min-width: 250px;
-        max-width: 250px;
+    .license-sku-header,
+    .license-sku-cell {
+        min-width: 220px;
+        max-width: 220px;
     }
     
-    /* ONLY PR Contract adjustments */
-    .pivot-table thead tr th:nth-of-type(2).pr-contract-header,
-    .pr-contract-header {
-        left: 250px !important;
-        min-width: 120px !important;
-        max-width: 120px !important;
-    }
-    
-    .pivot-table tbody tr td:nth-of-type(2).pr-contract-cell,
+    .pr-contract-header,
     .pr-contract-cell {
-        left: 250px !important;
-        min-width: 120px !important;
-        max-width: 120px !important;
+        left: 220px;
+        min-width: 100px;
+        max-width: 100px;
     }
     
-    .pivot-table tfoot tr td:nth-of-type(2).pr-contract-total,
     .pr-contract-total {
-        left: 250px !important;
-        min-width: 120px !important;
-        max-width: 120px !important;
+        left: 220px;
     }
     
     .sub-column-header,
@@ -652,34 +607,24 @@
     
     .pivot-table {
         font-size: 11px;
-        min-width: 1400px;
+        min-width: 1600px;
     }
     
-    .license-sku-header, .license-sku-cell, .total-label {
-        min-width: 220px;
-        max-width: 220px;
+    .license-sku-header,
+    .license-sku-cell {
+        min-width: 200px;
+        max-width: 200px;
     }
     
-    /* ONLY PR Contract adjustments */
-    .pivot-table thead tr th:nth-of-type(2).pr-contract-header,
-    .pr-contract-header {
-        left: 220px !important;
-        min-width: 100px !important;
-        max-width: 100px !important;
-    }
-    
-    .pivot-table tbody tr td:nth-of-type(2).pr-contract-cell,
+    .pr-contract-header,
     .pr-contract-cell {
-        left: 220px !important;
-        min-width: 100px !important;
-        max-width: 100px !important;
+        left: 200px;
+        min-width: 90px;
+        max-width: 90px;
     }
     
-    .pivot-table tfoot tr td:nth-of-type(2).pr-contract-total,
     .pr-contract-total {
-        left: 220px !important;
-        min-width: 100px !important;
-        max-width: 100px !important;
+        left: 200px;
     }
     
     .sub-column-header,
@@ -718,34 +663,24 @@
     
     .pivot-table {
         font-size: 10px;
-        min-width: 1200px;
+        min-width: 1400px;
     }
     
-    .license-sku-header, .license-sku-cell, .total-label {
+    .license-sku-header,
+    .license-sku-cell {
         min-width: 180px;
         max-width: 180px;
     }
     
-    /* ONLY PR Contract adjustments */
-    .pivot-table thead tr th:nth-of-type(2).pr-contract-header,
-    .pr-contract-header {
-        left: 180px !important;
-        min-width: 90px !important;
-        max-width: 90px !important;
-    }
-    
-    .pivot-table tbody tr td:nth-of-type(2).pr-contract-cell,
+    .pr-contract-header,
     .pr-contract-cell {
-        left: 180px !important;
-        min-width: 90px !important;
-        max-width: 90px !important;
+        left: 180px;
+        min-width: 80px;
+        max-width: 80px;
     }
     
-    .pivot-table tfoot tr td:nth-of-type(2).pr-contract-total,
     .pr-contract-total {
-        left: 180px !important;
-        min-width: 90px !important;
-        max-width: 90px !important;
+        left: 180px;
     }
     
     .sub-column-header,
@@ -756,20 +691,6 @@
         min-width: 65px;
         max-width: 65px;
         padding: 3px 2px;
-    }
-    
-    .data-source-note {
-        padding: 15px;
-        font-size: 13px;
-    }
-    
-    .data-source-note h3 {
-        font-size: 15px;
-    }
-    
-    .data-source-note code {
-        font-size: 11px;
-        padding: 2px 4px;
     }
 }
 
@@ -802,14 +723,6 @@
         position: static;
     }
     
-    .license-sku-header, .license-sku-cell, .total-label {
-        position: static;
-    }
-    
-    .pr-contract-header, .pr-contract-cell, .pr-contract-total {
-        position: static;
-    }
-    
     .sub-column-header,
     .data-cell,
     .row-total,
@@ -817,19 +730,5 @@
     .grand-total {
         min-width: 60px;
         max-width: 60px;
-    }
-    
-    .data-source-note {
-        border: 1px solid #000;
-        margin-top: 20px;
-        font-size: 10px;
-    }
-    
-    .data-source-note h3 {
-        font-size: 12px;
-    }
-    
-    .data-source-note code {
-        font-size: 9px;
     }
 }

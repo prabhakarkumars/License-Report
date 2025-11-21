@@ -4,7 +4,7 @@ import './PivotTable.css';
 
 /**
  * Pivot Table Component that replicates the exact Combined Report structure with sub-columns
- * Shows Customer Names as columns with 4 sub-columns each, License SKUs + PR Contracts as rows
+ * Shows Customer Names as columns with 4 sub-columns each, License SKUs + PR Contracts + 4 License Fields as rows
  */
 const PivotTable = () => {
     const [data, setData] = useState(null);
@@ -62,14 +62,14 @@ const PivotTable = () => {
             ];
 
             const excelData = [];
-            const headerRow1 = ['License SKU', 'PR Contract'];
+            const headerRow1 = ['License SKU', 'PR Contract', 'Purchased For', 'Total Purchased Units', 'Available Units', 'IMS Cost'];
             data.customers.forEach(customer => {
                 headerRow1.push(customer, '', '', '');
             });
             headerRow1.push('Total', '', '', '');
             excelData.push(headerRow1);
 
-            const headerRow2 = ['', ''];
+            const headerRow2 = ['', '', '', '', '', ''];
             data.customers.forEach(() => {
                 subColumns.forEach(subCol => {
                     headerRow2.push(subCol.label);
@@ -81,7 +81,14 @@ const PivotTable = () => {
             excelData.push(headerRow2);
 
             data.pivotTable.forEach(row => {
-                const dataRow = [row.license, row.prContract];
+                const dataRow = [
+                    row.license, 
+                    row.prContract, 
+                    row.purchasedFor, 
+                    row.totalPurchasedUnits || '',
+                    row.availableUnits || '',
+                    row.imsCost || ''
+                ];
                 data.customers.forEach(customer => {
                     const customerData = row.data[customer] || {};
                     subColumns.forEach(subCol => {
@@ -96,7 +103,7 @@ const PivotTable = () => {
                 excelData.push(dataRow);
             });
 
-            const totalRow = ['Total', ''];
+            const totalRow = ['Total', '', '', '', '', ''];
             data.customers.forEach(customer => {
                 const customerTotals = data.columnTotals[customer] || {};
                 subColumns.forEach(subCol => {
@@ -112,7 +119,7 @@ const PivotTable = () => {
 
             const wb = XLSX.utils.book_new();
             const ws = XLSX.utils.aoa_to_sheet(excelData);
-            const colWidths = [{ wch: 50 }, { wch: 20 }];
+            const colWidths = [{ wch: 50 }, { wch: 20 }, { wch: 20 }, { wch: 15 }, { wch: 15 }, { wch: 15 }];
             data.customers.forEach(() => {
                 colWidths.push({ wch: 15 }, { wch: 15 }, { wch: 15 }, { wch: 15 });
             });
@@ -120,7 +127,7 @@ const PivotTable = () => {
             ws['!cols'] = colWidths;
 
             const merges = [];
-            let colIndex = 2;
+            let colIndex = 6; // Start after the 6 fixed columns
             data.customers.forEach(() => {
                 merges.push({
                     s: { r: 0, c: colIndex },
@@ -154,12 +161,11 @@ const PivotTable = () => {
         }
 
         try {
-            console.log('Starting enhanced PDF export with equal column widths...');
+            console.log('Starting PDF export with 6 license columns...');
 
             const today = new Date();
             const dateStr = today.toLocaleDateString();
 
-            // Sub-column definitions
             const subColumns = [
                 { key: 'allocatedUnits', label: 'Allocated Units' },
                 { key: 'totalCost', label: 'Total Cost' },
@@ -167,14 +173,13 @@ const PivotTable = () => {
                 { key: 'sellingPriceUnit', label: 'Selling Price/Unit' }
             ];
 
-            // Increased to 3 customers per page for better space utilization
-            const customersPerPage = 3;
+            // Reduce to 2 customers per page due to 6 license columns
+            const customersPerPage = 2;
             const customerGroups = [];
             for (let i = 0; i < data.customers.length; i += customersPerPage) {
                 customerGroups.push(data.customers.slice(i, i + customersPerPage));
             }
 
-            // Generate HTML for all pages
             let allPagesHTML = '';
 
             customerGroups.forEach((customerGroup, pageIndex) => {
@@ -184,7 +189,7 @@ const PivotTable = () => {
                     <div class="page" ${isLastPage ? '' : 'style="page-break-after: always;"'}>
                         <div class="header">
                             <h1>Combined Report - Page ${pageIndex + 1} of ${customerGroups.length}</h1>
-                            <p>License Allocation Report with PR Contracts</p>
+                            <p>License Allocation Report with License Details</p>
                             <p>Generated on: ${dateStr}</p>
                             <p>Customers: ${customerGroup.join(', ')}</p>
                         </div>
@@ -194,6 +199,10 @@ const PivotTable = () => {
                                 <tr>
                                     <th class="license-sku-header" rowspan="2">License SKU</th>
                                     <th class="pr-contract-header" rowspan="2">PR Contract</th>
+                                    <th class="purchased-for-header" rowspan="2">Purchased For</th>
+                                    <th class="total-purchased-units-header" rowspan="2">Total Purchased Units</th>
+                                    <th class="available-units-header" rowspan="2">Available Units</th>
+                                    <th class="ims-cost-header" rowspan="2">IMS Cost</th>
                 `;
 
                 customerGroup.forEach(customer => {
@@ -222,6 +231,10 @@ const PivotTable = () => {
                         <tr class="data-row">
                             <td class="license-sku-cell">${row.license}</td>
                             <td class="pr-contract-cell">${row.prContract}</td>
+                            <td class="purchased-for-cell">${row.purchasedFor}</td>
+                            <td class="total-purchased-units-cell">${row.totalPurchasedUnits || ''}</td>
+                            <td class="available-units-cell">${row.availableUnits || ''}</td>
+                            <td class="ims-cost-cell">${row.imsCost ? row.imsCost.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}</td>
                     `;
 
                     customerGroup.forEach(customer => {
@@ -242,6 +255,10 @@ const PivotTable = () => {
                             <tr class="totals-row">
                                 <td class="total-label"><strong>Total</strong></td>
                                 <td class="pr-contract-total"></td>
+                                <td class="purchased-for-total"></td>
+                                <td class="total-purchased-units-total"></td>
+                                <td class="available-units-total"></td>
+                                <td class="ims-cost-total"></td>
                 `;
 
                 customerGroup.forEach(customer => {
@@ -250,7 +267,7 @@ const PivotTable = () => {
                         const value = customerTotals[subCol.key] || 0;
                         const formattedValue = value === 0 ? '' : (subCol.key.includes('price') || subCol.key === 'totalCost' ? 
                             value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) :
-                            value.toLocaleString(undefined, { miniminFractionDigits: 0, maximumFractionDigits: 2 }));
+                            value.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 }));
                         pageHTML += `<td class="column-total"><strong>${formattedValue}</strong></td>`;
                     });
                 });
@@ -260,7 +277,6 @@ const PivotTable = () => {
                             </tbody>
                         </table>
                         
-                        <!-- Add Data Source Note to last page -->
                         ${isLastPage ? `
                         <div class="data-source-note">
                             <h3>📋 Data Source Information</h3>
@@ -280,7 +296,7 @@ const PivotTable = () => {
                 allPagesHTML += pageHTML;
             });
 
-            // Create complete printable HTML with EQUAL COLUMN WIDTHS
+            // Create complete printable HTML with updated styles for 6 columns
             const printHTML = `
                 <!DOCTYPE html>
                 <html>
@@ -288,275 +304,135 @@ const PivotTable = () => {
                     <title>Combined Report - ${dateStr}</title>
                     <meta charset="utf-8">
                     <style>
-                        * {
-                            box-sizing: border-box;
-                        }
+                        * { box-sizing: border-box; }
                         body { 
                             font-family: Arial, sans-serif; 
-                            margin: 0;
-                            padding: 20px;
-                            background: white;
-                            font-size: 12px;
+                            margin: 0; padding: 15px;
+                            background: white; font-size: 10px;
                         }
-                        .page {
-                            width: 100%;
-                            min-height: 100vh;
-                            padding: 20px 0;
-                        }
+                        .page { width: 100%; min-height: 100vh; padding: 15px 0; }
                         .header { 
-                            text-align: center; 
-                            margin-bottom: 20px; 
-                            border-bottom: 2px solid #333;
-                            padding-bottom: 10px;
+                            text-align: center; margin-bottom: 15px; 
+                            border-bottom: 2px solid #333; padding-bottom: 8px;
                         }
-                        .header h1 { 
-                            margin: 0; 
-                            color: #333; 
-                            font-size: 18px;
-                        }
-                        .header p { 
-                            margin: 5px 0; 
-                            color: #666; 
-                            font-size: 11px;
-                        }
+                        .header h1 { margin: 0; color: #333; font-size: 16px; }
+                        .header p { margin: 4px 0; color: #666; font-size: 10px; }
                         .pivot-table {
-                            width: 100%;
-                            border-collapse: collapse;
-                            font-size: 8px;
-                            background-color: #ffffff;
-                            margin-bottom: 20px;
-                            table-layout: fixed; /* FIXED LAYOUT FOR EQUAL WIDTHS */
+                            width: 100%; border-collapse: collapse; font-size: 6px;
+                            background-color: #ffffff; margin-bottom: 15px;
+                            table-layout: fixed;
                         }
                         .pivot-table th, .pivot-table td {
-                            border: 1px solid #dee2e6;
-                            padding: 2px 3px;
-                            text-align: center;
-                            word-wrap: break-word;
-                            vertical-align: middle;
-                            overflow: hidden;
+                            border: 1px solid #dee2e6; padding: 1px 2px;
+                            text-align: center; word-wrap: break-word;
+                            vertical-align: middle; overflow: hidden;
                         }
-                        
-                        /* EQUAL WIDTH DISTRIBUTION */
                         .license-sku-header, .license-sku-cell {
-                            text-align: left !important;
-                            font-weight: 500;
-                            background-color: #f8f9fa;
-                            width: 30%; /* Fixed 30% for License SKU */
-                            font-size: 7px;
-                            line-height: 1.2;
+                            text-align: left !important; font-weight: 500;
+                            background-color: #f8f9fa; width: 20%; font-size: 6px; line-height: 1.2;
                         }
                         .pr-contract-header, .pr-contract-cell {
-                            text-align: center !important;
-                            font-weight: 500;
-                            background-color: #e3f2fd;
-                            width: 15%; /* Fixed 15% for PR Contract */
-                            font-size: 7px;
+                            text-align: center !important; font-weight: 500;
+                            background-color: #e3f2fd; width: 10%; font-size: 6px;
                         }
-                        
-                        /* CUSTOMER HEADERS - Equal distribution of remaining 55% */
+                        .purchased-for-header, .purchased-for-cell {
+                            text-align: center !important; font-weight: 500;
+                            background-color: #f3e5f5; width: 10%; font-size: 6px;
+                        }
+                        .total-purchased-units-header, .total-purchased-units-cell {
+                            text-align: center !important; font-weight: 500;
+                            background-color: #e8f5e8; width: 8%; font-size: 6px;
+                        }
+                        .available-units-header, .available-units-cell {
+                            text-align: center !important; font-weight: 500;
+                            background-color: #fff3e0; width: 8%; font-size: 6px;
+                        }
+                        .ims-cost-header, .ims-cost-cell {
+                            text-align: center !important; font-weight: 500;
+                            background-color: #fce4ec; width: 8%; font-size: 6px;
+                        }
                         .customer-header {
-                            background-color: #d1ecf1 !important;
-                            color: #0c5460 !important;
-                            font-weight: 700;
-                            font-size: 8px;
-                            width: 18.33%; /* 55% ÷ 3 customers = 18.33% each */
+                            background-color: #d1ecf1 !important; color: #0c5460 !important;
+                            font-weight: 700; font-size: 6px; width: 18%;
                         }
-                        
-                        /* SUB-COLUMNS - Each customer's 18.33% divided by 4 sub-columns = 4.58% each */
                         .sub-column-header {
-                            background-color: #f8f9fa !important;
-                            font-weight: 600;
-                            color: #495057;
-                            font-size: 6px;
-                            width: 4.58%; /* 18.33% ÷ 4 = 4.58% each sub-column */
+                            background-color: #f8f9fa !important; font-weight: 600;
+                            color: #495057; font-size: 5px; width: 4.5%;
                         }
-                        
-                        /* DATA CELLS - Same width as sub-column headers */
                         .data-cell {
-                            text-align: right !important;
-                            font-family: 'Courier New', monospace;
-                            font-size: 6px;
-                            width: 4.58%; /* Same as sub-column header */
+                            text-align: right !important; font-family: 'Courier New', monospace;
+                            font-size: 5px; width: 4.5%;
                         }
-                        
                         .column-total {
-                            text-align: right !important;
-                            font-weight: 700;
-                            color: #155724;
-                            background-color: #d4edda !important;
-                            font-size: 6px;
-                            width: 4.58%; /* Same as sub-column header */
+                            text-align: right !important; font-weight: 700;
+                            color: #155724; background-color: #d4edda !important;
+                            font-size: 5px; width: 4.5%;
                         }
-                        
-                        .total-label {
-                            background-color: #c3e6cb !important;
-                            font-weight: 700;
-                            color: #155724;
-                            text-align: left !important;
-                            font-size: 7px;
-                            width: 30%; /* Same as License SKU */
+                        .total-label, .pr-contract-total, .purchased-for-total, 
+                        .total-purchased-units-total, .available-units-total, .ims-cost-total {
+                            background-color: #c3e6cb !important; font-weight: 700;
+                            color: #155724; font-size: 6px;
                         }
-                        .pr-contract-total {
-                            background-color: #c3e6cb !important;
-                            width: 15%; /* Same as PR Contract */
-                        }
-                        .totals-row {
-                            background-color: #d4edda;
-                        }
-                        
-                        /* Data Source Note Styling */
+                        .total-label { text-align: left !important; width: 20%; }
+                        .pr-contract-total { width: 10%; }
+                        .purchased-for-total { width: 10%; }
+                        .total-purchased-units-total { width: 8%; }
+                        .available-units-total { width: 8%; }
+                        .ims-cost-total { width: 8%; }
+                        .totals-row { background-color: #d4edda; }
                         .data-source-note {
-                            background-color: #f8f9fa;
-                            border: 1px solid #dee2e6;
-                            border-radius: 5px;
-                            padding: 15px;
-                            margin-top: 20px;
-                            font-size: 10px;
+                            background-color: #f8f9fa; border: 1px solid #dee2e6;
+                            border-radius: 5px; padding: 10px; margin-top: 15px; font-size: 8px;
                         }
-                        .data-source-note h3 {
-                            margin: 0 0 10px 0;
-                            color: #495057;
-                            font-size: 12px;
-                        }
-                        .data-source-note p {
-                            margin: 5px 0;
-                            color: #6c757d;
-                        }
-                        .data-source-note ul {
-                            margin: 5px 0;
-                            padding-left: 20px;
-                        }
-                        .data-source-note li {
-                            margin: 2px 0;
-                            color: #6c757d;
-                        }
+                        .data-source-note h3 { margin: 0 0 8px 0; color: #495057; font-size: 10px; }
+                        .data-source-note p { margin: 4px 0; color: #6c757d; }
+                        .data-source-note ul { margin: 4px 0; padding-left: 15px; }
+                        .data-source-note li { margin: 1px 0; color: #6c757d; }
                         .data-source-note code {
-                            background-color: #e9ecef;
-                            padding: 2px 4px;
-                            border-radius: 3px;
-                            font-family: 'Courier New', monospace;
-                            font-size: 9px;
+                            background-color: #e9ecef; padding: 1px 3px;
+                            border-radius: 2px; font-family: 'Courier New', monospace; font-size: 7px;
                         }
-                        
-                        /* Print button and instructions */
                         .print-instructions {
-                            position: fixed;
-                            top: 10px;
-                            right: 10px;
-                            background: #007bff;
-                            color: white;
-                            padding: 15px;
-                            border-radius: 5px;
-                            font-size: 14px;
-                            z-index: 1000;
-                            max-width: 350px;
+                            position: fixed; top: 10px; right: 10px;
+                            background: #007bff; color: white; padding: 12px;
+                            border-radius: 5px; font-size: 12px; z-index: 1000; max-width: 300px;
                         }
                         .print-button {
-                            background: #28a745;
-                            color: white;
-                            border: none;
-                            padding: 10px 20px;
-                            border-radius: 5px;
-                            cursor: pointer;
-                            font-size: 14px;
-                            margin-top: 10px;
-                            width: 100%;
+                            background: #28a745; color: white; border: none;
+                            padding: 8px 15px; border-radius: 5px; cursor: pointer;
+                            font-size: 12px; margin-top: 8px; width: 100%;
                         }
-                        .print-button:hover {
-                            background: #218838;
-                        }
-                        
-                        @page {
-                            size: A4 landscape;
-                            margin: 0.4in;
-                        }
+                        .print-button:hover { background: #218838; }
+                        @page { size: A4 landscape; margin: 0.3in; }
                         @media print {
-                            .print-instructions {
-                                display: none !important;
-                            }
-                            body { 
-                                padding: 0;
-                                font-size: 7px;
-                            }
-                            .page {
-                                padding: 5px 0;
-                            }
-                            .pivot-table { 
-                                font-size: 6px;
-                            }
-                            .pivot-table th, .pivot-table td {
-                                padding: 1px 2px;
-                            }
-                            .data-source-note {
-                                font-size: 8px;
-                            }
-                            .data-source-note h3 {
-                                font-size: 10px;
-                            }
-                            .data-source-note code {
-                                font-size: 7px;
-                            }
-                            /* Maintain proportions in print */
-                            .license-sku-header, .license-sku-cell, .total-label {
-                                width: 30% !important;
-                            }
-                            .pr-contract-header, .pr-contract-cell, .pr-contract-total {
-                                width: 15% !important;
-                            }
-                            .customer-header {
-                                width: 18.33% !important;
-                            }
-                            .sub-column-header, .data-cell, .column-total {
-                                width: 4.58% !important;
-                            }
+                            .print-instructions { display: none !important; }
+                            body { padding: 0; font-size: 6px; }
+                            .page { padding: 3px 0; }
+                            .pivot-table { font-size: 5px; }
+                            .pivot-table th, .pivot-table td { padding: 1px; }
+                            .data-source-note { font-size: 6px; }
+                            .data-source-note h3 { font-size: 8px; }
+                            .data-source-note code { font-size: 5px; }
                         }
                     </style>
                 </head>
                 <body>
                     <div class="print-instructions">
                         <strong>📄 PDF Export Ready!</strong><br>
+                        <strong>✅ 6 license columns included</strong><br>
                         <strong>✅ ${customersPerPage} customers per page</strong><br>
-                        <strong>✅ Equal column widths</strong><br>
-                        <strong>✅ Data source info included</strong><br>
-                        Click to print/save as PDF:<br>
                         <button class="print-button" onclick="window.print()">🖨️ Print / Save as PDF</button>
-                        <br><br>
-                        <small>
-                        💡 <strong>Tips:</strong><br>
-                        • Choose "Save as PDF" in print dialog<br>
-                        • Select "Landscape" orientation<br>
-                        • Check "Background graphics"<br>
-                        • Use "More settings" for custom options
-                        </small>
+                        <br><small>💡 Choose "Save as PDF" and "Landscape" orientation</small>
                     </div>
-                    
                     ${allPagesHTML}
-                    
                     <script>
-                        let printAttempted = false;
-                        
-                        function attemptPrint() {
-                            if (!printAttempted) {
-                                printAttempted = true;
-                                console.log('Attempting to open print dialog...');
-                                
-                                try {
-                                    window.print();
-                                } catch (e) {
-                                    console.error('Print failed:', e);
-                                    alert('Please use Ctrl+P (Windows) or Cmd+P (Mac) to print this document.');
-                                }
-                            }
-                        }
-                        
                         window.addEventListener('load', function() {
-                            console.log('Document loaded, ready for printing');
+                            console.log('Document loaded with 6 license columns, ready for printing');
                         });
-                        
                         document.addEventListener('keydown', function(e) {
                             if ((e.ctrlKey || e.metaKey) && e.key === 'p') {
                                 e.preventDefault();
-                                attemptPrint();
+                                window.print();
                             }
                         });
                     </script>
@@ -564,24 +440,21 @@ const PivotTable = () => {
                 </html>
             `;
 
-            // Create and open the print window
             const printWindow = window.open('', '_blank', 'width=1400,height=900,scrollbars=yes,resizable=yes');
             
             if (!printWindow) {
-                alert('❌ Pop-up blocked! Please allow pop-ups for PDF export.\n\n📝 Alternative: Copy the table data and paste into a document editor.');
+                alert('❌ Pop-up blocked! Please allow pop-ups for PDF export.');
                 return;
             }
 
             printWindow.document.write(printHTML);
             printWindow.document.close();
 
-            // Success message with updated info
-            console.log('PDF export window opened successfully with data source information');
-            alert(`✅ PDF export ready with data source info!\n\n📄 A new window opened with your report.\n🖨️ Click the "Print / Save as PDF" button in the new window.\n📊 ${customerGroups.length} pages with ${customersPerPage} customers per page.\n📋 Filter conditions included at the bottom.`);
+            alert(`✅ PDF export ready with 6 license columns!\n\n📄 ${customerGroups.length} pages with ${customersPerPage} customers per page.\n🖨️ Click "Print / Save as PDF" in the new window.`);
 
         } catch (error) {
             console.error('Error exporting to PDF:', error);
-            alert(`❌ PDF export failed: ${error.message}\n\n📝 Try using your browser's print function (Ctrl+P) directly on this page.`);
+            alert(`❌ PDF export failed: ${error.message}`);
         }
     };
 
@@ -679,16 +552,19 @@ const PivotTable = () => {
                 </div>
             </div>
 
-            {/* Pivot Table - FIXED STRUCTURE */}
+            {/* Pivot Table with 6 License Columns */}
             <div className="pivot-table-wrapper">
                 <table className="pivot-table">
                     <thead>
                         {/* First header row - Customer headers */}
                         <tr>
-                            {/* License SKU header - spans 2 rows */}
+                            {/* 6 License columns - each spans 2 rows */}
                             <th className="license-sku-header" rowSpan="2">License SKU</th>
-                            {/* PR Contract header - spans 2 rows, IMMEDIATELY after License SKU */}
                             <th className="pr-contract-header" rowSpan="2">PR Contract</th>
+                            <th className="purchased-for-header" rowSpan="2">Purchased For</th>
+                            <th className="total-purchased-units-header" rowSpan="2">Total Purchased Units</th>
+                            <th className="available-units-header" rowSpan="2">Available Units</th>
+                            <th className="ims-cost-header" rowSpan="2">IMS Cost</th>
                             {/* Customer headers - each spans 4 columns */}
                             {data.customers.map((customer, index) => (
                                 <th key={`customer-${index}`} className="customer-header" colSpan="4">
@@ -719,13 +595,24 @@ const PivotTable = () => {
                     <tbody>
                         {data.pivotTable.map((row, rowIndex) => (
                             <tr key={`row-${rowIndex}`} className="data-row">
-                                {/* License SKU cell - FIRST */}
+                                {/* 6 License columns */}
                                 <td className="license-sku-cell">
                                     {row.license}
                                 </td>
-                                {/* PR Contract cell - SECOND, immediately after License SKU */}
                                 <td className="pr-contract-cell">
                                     {row.prContract}
+                                </td>
+                                <td className="purchased-for-cell">
+                                    {row.purchasedFor}
+                                </td>
+                                <td className="total-purchased-units-cell">
+                                    {formatNumber(row.totalPurchasedUnits)}
+                                </td>
+                                <td className="available-units-cell">
+                                    {formatNumber(row.availableUnits)}
+                                </td>
+                                <td className="ims-cost-cell">
+                                    {formatNumber(row.imsCost, true)}
                                 </td>
                                 {/* Customer data cells */}
                                 {data.customers.map((customer, customerIndex) => {
@@ -747,12 +634,23 @@ const PivotTable = () => {
                     </tbody>
                     <tfoot>
                         <tr className="totals-row">
-                            {/* Total label - FIRST */}
+                            {/* 6 License column totals */}
                             <td className="total-label">
                                 <strong>Total</strong>
                             </td>
-                            {/* Empty PR Contract cell - SECOND */}
                             <td className="pr-contract-total">
+                                <strong></strong>
+                            </td>
+                            <td className="purchased-for-total">
+                                <strong></strong>
+                            </td>
+                            <td className="total-purchased-units-total">
+                                <strong></strong>
+                            </td>
+                            <td className="available-units-total">
+                                <strong></strong>
+                            </td>
+                            <td className="ims-cost-total">
                                 <strong></strong>
                             </td>
                             {/* Column totals */}
@@ -832,8 +730,8 @@ const PivotTable = () => {
                     </ul>
                 </div>
                 <div style={{ marginTop: '10px', fontSize: '12px', color: '#6c757d' }}>
-                    <em>💡 This report shows license allocation data that meets all the above criteria. 
-                    The data is grouped by License SKU and PR Contract combinations, with pricing fields averaged and unit/cost fields summed.</em>
+                    <em>💡 This report shows license allocation data with additional license purchase details. 
+                    Data is grouped by License SKU and PR Contract combinations, with pricing fields averaged and unit/cost fields summed.</em>
                 </div>
             </div>
         </div>
