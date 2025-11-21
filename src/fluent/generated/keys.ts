@@ -9,6 +9,10 @@ declare global {
                         table: 'sys_module'
                         id: '7ff37d2b6b2f42b7b978d39bb935b4f8'
                     }
+                    'components/PivotTable.css': {
+                        table: 'sys_ux_theme_asset'
+                        id: '1479a2682e204b81a65397b7f4102753'
+                    }
                     'license-report-dashboard': {
                         table: 'sys_ui_page'
                         id: '8ae04950f8b6403a8ad89078e9cce3a0'
