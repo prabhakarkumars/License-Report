@@ -250,7 +250,7 @@ const PivotTable = () => {
                         const value = customerTotals[subCol.key] || 0;
                         const formattedValue = value === 0 ? '' : (subCol.key.includes('price') || subCol.key === 'totalCost' ? 
                             value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) :
-                            value.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 }));
+                            value.toLocaleString(undefined, { miniminFractionDigits: 0, maximumFractionDigits: 2 }));
                         pageHTML += `<td class="column-total"><strong>${formattedValue}</strong></td>`;
                     });
                 });
@@ -259,6 +259,21 @@ const PivotTable = () => {
                             </tr>
                             </tbody>
                         </table>
+                        
+                        <!-- Add Data Source Note to last page -->
+                        ${isLastPage ? `
+                        <div class="data-source-note">
+                            <h3>📋 Data Source Information</h3>
+                            <p><strong>Source Table:</strong> x_hete_hex_sn_lice_customer_licenses_track</p>
+                            <p><strong>Filter Conditions:</strong></p>
+                            <ul>
+                                <li>✓ License field must not be empty</li>
+                                <li>✓ Customer must be active</li>
+                                <li>✓ Excludes sample/test data</li>
+                            </ul>
+                            <p><strong>Raw Filter:</strong> <code>licenseISNOTEMPTY^customer.active=true^licenseNOT LIKEsample</code></p>
+                        </div>
+                        ` : ''}
                     </div>
                 `;
 
@@ -309,7 +324,7 @@ const PivotTable = () => {
                             border-collapse: collapse;
                             font-size: 8px;
                             background-color: #ffffff;
-                            margin-bottom: 30px;
+                            margin-bottom: 20px;
                             table-layout: fixed; /* FIXED LAYOUT FOR EQUAL WIDTHS */
                         }
                         .pivot-table th, .pivot-table td {
@@ -389,6 +404,40 @@ const PivotTable = () => {
                             background-color: #d4edda;
                         }
                         
+                        /* Data Source Note Styling */
+                        .data-source-note {
+                            background-color: #f8f9fa;
+                            border: 1px solid #dee2e6;
+                            border-radius: 5px;
+                            padding: 15px;
+                            margin-top: 20px;
+                            font-size: 10px;
+                        }
+                        .data-source-note h3 {
+                            margin: 0 0 10px 0;
+                            color: #495057;
+                            font-size: 12px;
+                        }
+                        .data-source-note p {
+                            margin: 5px 0;
+                            color: #6c757d;
+                        }
+                        .data-source-note ul {
+                            margin: 5px 0;
+                            padding-left: 20px;
+                        }
+                        .data-source-note li {
+                            margin: 2px 0;
+                            color: #6c757d;
+                        }
+                        .data-source-note code {
+                            background-color: #e9ecef;
+                            padding: 2px 4px;
+                            border-radius: 3px;
+                            font-family: 'Courier New', monospace;
+                            font-size: 9px;
+                        }
+                        
                         /* Print button and instructions */
                         .print-instructions {
                             position: fixed;
@@ -438,6 +487,15 @@ const PivotTable = () => {
                             .pivot-table th, .pivot-table td {
                                 padding: 1px 2px;
                             }
+                            .data-source-note {
+                                font-size: 8px;
+                            }
+                            .data-source-note h3 {
+                                font-size: 10px;
+                            }
+                            .data-source-note code {
+                                font-size: 7px;
+                            }
                             /* Maintain proportions in print */
                             .license-sku-header, .license-sku-cell, .total-label {
                                 width: 30% !important;
@@ -459,6 +517,7 @@ const PivotTable = () => {
                         <strong>📄 PDF Export Ready!</strong><br>
                         <strong>✅ ${customersPerPage} customers per page</strong><br>
                         <strong>✅ Equal column widths</strong><br>
+                        <strong>✅ Data source info included</strong><br>
                         Click to print/save as PDF:<br>
                         <button class="print-button" onclick="window.print()">🖨️ Print / Save as PDF</button>
                         <br><br>
@@ -517,8 +576,8 @@ const PivotTable = () => {
             printWindow.document.close();
 
             // Success message with updated info
-            console.log('PDF export window opened successfully with equal column widths');
-            alert(`✅ PDF export ready with improved layout!\n\n📄 A new window opened with your report.\n🖨️ Click the "Print / Save as PDF" button in the new window.\n📊 ${customerGroups.length} pages with ${customersPerPage} customers per page.\n⚖️ Equal column widths for better readability.`);
+            console.log('PDF export window opened successfully with data source information');
+            alert(`✅ PDF export ready with data source info!\n\n📄 A new window opened with your report.\n🖨️ Click the "Print / Save as PDF" button in the new window.\n📊 ${customerGroups.length} pages with ${customersPerPage} customers per page.\n📋 Filter conditions included at the bottom.`);
 
         } catch (error) {
             console.error('Error exporting to PDF:', error);
@@ -747,6 +806,35 @@ const PivotTable = () => {
                 <button onClick={loadData} className="refresh-button">
                     Refresh Data
                 </button>
+            </div>
+
+            {/* Data Source Information Note - AT THE VERY BOTTOM */}
+            <div className="data-source-note">
+                <h3>📋 Data Source Information</h3>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '30px', marginBottom: '15px' }}>
+                    <div>
+                        <strong>📊 Source Table:</strong>
+                        <br />
+                        <code>x_hete_hex_sn_lice_customer_licenses_track</code>
+                    </div>
+                    <div>
+                        <strong>🔍 Raw Filter Query:</strong>
+                        <br />
+                        <code>licenseISNOTEMPTY^customer.active=true^licenseNOT LIKEsample</code>
+                    </div>
+                </div>
+                <div>
+                    <strong>✅ Applied Filter Conditions:</strong>
+                    <ul style={{ marginTop: '8px', marginBottom: '0', paddingLeft: '20px' }}>
+                        <li><strong>License field must not be empty</strong> - Ensures all records have valid license references</li>
+                        <li><strong>Customer must be active</strong> - Only includes data for active customers</li>
+                        <li><strong>Excludes sample/test data</strong> - Filters out records with sample license data</li>
+                    </ul>
+                </div>
+                <div style={{ marginTop: '10px', fontSize: '12px', color: '#6c757d' }}>
+                    <em>💡 This report shows license allocation data that meets all the above criteria. 
+                    The data is grouped by License SKU and PR Contract combinations, with pricing fields averaged and unit/cost fields summed.</em>
+                </div>
             </div>
         </div>
     );
