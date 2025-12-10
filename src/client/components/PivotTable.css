@@ -29,6 +29,91 @@
     flex: 1;
 }
 
+/* NEW PURCHASED FOR FILTER SECTION */
+.purchased-for-filter {
+    background-color: #ffffff;
+    border: 1px solid #e0e0e0;
+    border-radius: 8px;
+    padding: 20px;
+    margin-bottom: 20px;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+}
+
+.filter-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.filter-header h3 {
+    margin: 0;
+    font-size: 18px;
+    color: #2c3e50;
+    font-weight: 600;
+}
+
+.filter-stats {
+    display: flex;
+    gap: 15px;
+    font-size: 14px;
+    color: #6c757d;
+}
+
+.total-records, .filtered-records {
+    font-weight: 500;
+}
+
+.filter-options {
+    display: flex;
+    gap: 15px;
+    flex-wrap: wrap;
+}
+
+.filter-option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 18px;
+    border: 2px solid #dee2e6;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    background-color: #f8f9fa;
+    min-width: 120px;
+    justify-content: center;
+}
+
+.filter-option:hover {
+    border-color: #2196f3;
+    background-color: #e3f2fd;
+    transform: translateY(-1px);
+}
+
+.filter-option.active {
+    border-color: #2196f3;
+    background-color: #2196f3;
+    color: white;
+    box-shadow: 0 2px 8px rgba(33, 150, 243, 0.3);
+}
+
+.filter-option input[type="radio"] {
+    display: none;
+}
+
+.filter-label {
+    font-weight: 600;
+    font-size: 14px;
+}
+
+.filter-count {
+    font-size: 12px;
+    opacity: 0.8;
+    font-weight: 500;
+}
+
 /* Excel Export Button */
 .export-excel-button {
     background-color: #28a745;
@@ -628,6 +713,11 @@
         min-width: 80px;
         max-width: 80px;
     }
+
+    .filter-options {
+        flex-direction: column;
+        gap: 10px;
+    }
 }
 
 @media (max-width: 1400px) {
@@ -669,6 +759,21 @@
     .grand-total {
         min-width: 70px;
         max-width: 70px;
+    }
+
+    .filter-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+    }
+
+    .filter-options {
+        width: 100%;
+    }
+
+    .filter-option {
+        flex: 1;
+        min-width: 100px;
     }
 }
 
@@ -729,6 +834,29 @@
     .sub-column-header, .sub-total-header {
         top: 35px !important;
     }
+
+    .purchased-for-filter {
+        padding: 15px;
+    }
+
+    .filter-header h3 {
+        font-size: 16px;
+    }
+
+    .filter-stats {
+        flex-direction: column;
+        gap: 5px;
+        font-size: 12px;
+    }
+
+    .filter-options {
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .filter-option {
+        width: 100%;
+    }
 }
 
 /* Print Styles */
@@ -740,7 +868,8 @@
     
     .report-actions,
     .refresh-button,
-    .export-excel-button {
+    .export-excel-button,
+    .purchased-for-filter {
         display: none;
     }
     

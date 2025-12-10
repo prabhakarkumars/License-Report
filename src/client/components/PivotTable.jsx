@@ -10,6 +10,7 @@ const PivotTable = () => {
     const [data, setData] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
+    const [purchasedForFilter, setPurchasedForFilter] = useState('All');
 
     useEffect(() => {
         loadData();
@@ -32,6 +33,107 @@ const PivotTable = () => {
         }
     };
 
+    // Filter data based on Purchased For selection
+    const getFilteredData = () => {
+        if (!data || purchasedForFilter === 'All') {
+            return data;
+        }
+
+        const filteredPivotTable = data.pivotTable.filter(row => {
+            if (purchasedForFilter === 'EA') {
+                return row.purchasedFor === 'EA';
+            } else if (purchasedForFilter === 'Direct') {
+                return row.purchasedFor !== 'EA';
+            }
+            return true;
+        });
+
+        // Recalculate totals for filtered data
+        const columnTotals = {};
+        const grandTotals = {
+            allocatedUnits: 0,
+            totalCost: 0,
+            costPriceUnit: 0,
+            sellingPriceUnit: 0
+        };
+
+        data.customers.forEach(customer => {
+            const customerTotals = {
+                allocatedUnits: 0,
+                totalCost: 0,
+                costPriceUnitSum: 0,
+                sellingPriceUnitSum: 0,
+                recordCount: 0
+            };
+            
+            filteredPivotTable.forEach(row => {
+                const values = row.data[customer] || {};
+                customerTotals.allocatedUnits += values.allocatedUnits || 0;
+                customerTotals.totalCost += values.totalCost || 0;
+                if (values.costPriceUnit > 0) {
+                    customerTotals.costPriceUnitSum += values.costPriceUnit;
+                    customerTotals.recordCount++;
+                }
+                if (values.sellingPriceUnit > 0) {
+                    customerTotals.sellingPriceUnitSum += values.sellingPriceUnit;
+                }
+            });
+            
+            columnTotals[customer] = {
+                allocatedUnits: customerTotals.allocatedUnits,
+                totalCost: customerTotals.totalCost,
+                costPriceUnit: customerTotals.recordCount > 0 ? customerTotals.costPriceUnitSum / customerTotals.recordCount : 0,
+                sellingPriceUnit: customerTotals.recordCount > 0 ? customerTotals.sellingPriceUnitSum / customerTotals.recordCount : 0
+            };
+            
+            grandTotals.allocatedUnits += customerTotals.allocatedUnits;
+            grandTotals.totalCost += customerTotals.totalCost;
+        });
+
+        // Calculate averages for grand totals
+        const totalRecordCount = filteredPivotTable.length;
+        if (totalRecordCount > 0) {
+            let costPriceSum = 0, sellingPriceSum = 0, priceRecordCount = 0;
+            filteredPivotTable.forEach(row => {
+                if (row.rowTotals.costPriceUnit > 0) {
+                    costPriceSum += row.rowTotals.costPriceUnit;
+                    priceRecordCount++;
+                }
+                if (row.rowTotals.sellingPriceUnit > 0) {
+                    sellingPriceSum += row.rowTotals.sellingPriceUnit;
+                }
+            });
+            grandTotals.costPriceUnit = priceRecordCount > 0 ? costPriceSum / priceRecordCount : 0;
+            grandTotals.sellingPriceUnit = priceRecordCount > 0 ? sellingPriceSum / priceRecordCount : 0;
+        }
+
+        return {
+            ...data,
+            pivotTable: filteredPivotTable,
+            columnTotals,
+            grandTotals,
+            filteredCount: filteredPivotTable.length
+        };
+    };
+
+    const filteredData = getFilteredData();
+
+    // Get filter counts for display
+    const getFilterCounts = () => {
+        if (!data) return { all: 0, ea: 0, direct: 0 };
+        
+        const eaCount = data.pivotTable.filter(row => row.purchasedFor === 'EA').length;
+        const directCount = data.pivotTable.filter(row => row.purchasedFor !== 'EA').length;
+        
+        return {
+            all: data.pivotTable.length,
+            ea: eaCount,
+            direct: directCount
+        };
+    };
+
+    const filterCounts = getFilterCounts();
+
     const formatNumber = (value, isPrice = false) => {
         if (value === 0) return '';
         if (isPrice) {
@@ -47,7 +149,7 @@ const PivotTable = () => {
     };
 
     const exportToExcel = async () => {
-        if (!data || !data.pivotTable) {
+        if (!filteredData || !filteredData.pivotTable) {
             alert('No data available to export');
             return;
         }
@@ -63,14 +165,14 @@ const PivotTable = () => {
 
             const excelData = [];
             const headerRow1 = ['License SKU', 'PR Contract', 'Purchased For', 'Total Purchased Units', 'Available Units', 'IMS Cost'];
-            data.customers.forEach(customer => {
+            filteredData.customers.forEach(customer => {
                 headerRow1.push(customer, '', '', '');
             });
             headerRow1.push('Total', '', '', '');
             excelData.push(headerRow1);
 
             const headerRow2 = ['', '', '', '', '', ''];
-            data.customers.forEach(() => {
+            filteredData.customers.forEach(() => {
                 subColumns.forEach(subCol => {
                     headerRow2.push(subCol.label);
                 });
@@ -80,7 +182,7 @@ const PivotTable = () => {
             });
             excelData.push(headerRow2);
 
-            data.pivotTable.forEach(row => {
+            filteredData.pivotTable.forEach(row => {
                 const dataRow = [
                     row.license, 
                     row.prContract, 
@@ -89,7 +191,7 @@ const PivotTable = () => {
                     row.availableUnits || '',
                     row.imsCost || ''
                 ];
-                data.customers.forEach(customer => {
+                filteredData.customers.forEach(customer => {
                     const customerData = row.data[customer] || {};
                     subColumns.forEach(subCol => {
                         const value = customerData[subCol.key] || 0;
@@ -104,15 +206,15 @@ const PivotTable = () => {
             });
 
             const totalRow = ['Total', '', '', '', '', ''];
-            data.customers.forEach(customer => {
-                const customerTotals = data.columnTotals[customer] || {};
+            filteredData.customers.forEach(customer => {
+                const customerTotals = filteredData.columnTotals[customer] || {};
                 subColumns.forEach(subCol => {
                     const value = customerTotals[subCol.key] || 0;
                     totalRow.push(value === 0 ? '' : value);
                 });
             });
             subColumns.forEach(subCol => {
-                const value = data.grandTotals[subCol.key] || 0;
+                const value = filteredData.grandTotals[subCol.key] || 0;
                 totalRow.push(value === 0 ? '' : value);
             });
             excelData.push(totalRow);
@@ -120,15 +222,15 @@ const PivotTable = () => {
             const wb = XLSX.utils.book_new();
             const ws = XLSX.utils.aoa_to_sheet(excelData);
             const colWidths = [{ wch: 50 }, { wch: 20 }, { wch: 20 }, { wch: 15 }, { wch: 15 }, { wch: 15 }];
-            data.customers.forEach(() => {
+            filteredData.customers.forEach(() => {
                 colWidths.push({ wch: 15 }, { wch: 15 }, { wch: 15 }, { wch: 15 });
             });
             colWidths.push({ wch: 15 }, { wch: 15 }, { wch: 15 }, { wch: 15 });
             ws['!cols'] = colWidths;
 
             const merges = [];
-            let colIndex = 6; // Start after the 6 fixed columns
-            data.customers.forEach(() => {
+            let colIndex = 6;
+            filteredData.customers.forEach(() => {
                 merges.push({
                     s: { r: 0, c: colIndex },
                     e: { r: 0, c: colIndex + 3 }
@@ -144,7 +246,8 @@ const PivotTable = () => {
             XLSX.utils.book_append_sheet(wb, ws, 'Combined Report');
             const today = new Date();
             const dateStr = today.toISOString().split('T')[0];
-            const filename = `Combined_Report_${dateStr}.xlsx`;
+            const filterSuffix = purchasedForFilter !== 'All' ? `_${purchasedForFilter}` : '';
+            const filename = `Combined_Report${filterSuffix}_${dateStr}.xlsx`;
             XLSX.writeFile(wb, filename);
             alert('Excel file downloaded successfully!');
 
@@ -154,30 +257,30 @@ const PivotTable = () => {
         }
     };
 
-    const exportToPDF = async () => {
-        if (!data || !data.pivotTable) {
+    // MULTI-PAGE PDF EXPORT - TOTALS ONLY ON LAST PAGE
+    const exportToPDF = () => {
+        if (!filteredData || !filteredData.pivotTable) {
             alert('No data available to export');
             return;
         }
 
         try {
-            console.log('Starting PDF export with 6 license columns...');
+            const printWindow = window.open('', '_blank');
+            
+            if (!printWindow) {
+                alert('Please allow pop-ups for PDF export to work');
+                return;
+            }
 
             const today = new Date();
             const dateStr = today.toLocaleDateString();
+            const filterInfo = purchasedForFilter !== 'All' ? ` - ${purchasedForFilter} Filter Applied` : '';
 
-            const subColumns = [
-                { key: 'allocatedUnits', label: 'Allocated Units' },
-                { key: 'totalCost', label: 'Total Cost' },
-                { key: 'costPriceUnit', label: 'Cost Price/Unit' },
-                { key: 'sellingPriceUnit', label: 'Selling Price/Unit' }
-            ];
-
-            // Reduce to 2 customers per page due to 6 license columns
+            // Split customers into groups for multi-page layout (2 customers per page to fit properly)
             const customersPerPage = 2;
             const customerGroups = [];
-            for (let i = 0; i < data.customers.length; i += customersPerPage) {
-                customerGroups.push(data.customers.slice(i, i + customersPerPage));
+            for (let i = 0; i < filteredData.customers.length; i += customersPerPage) {
+                customerGroups.push(filteredData.customers.slice(i, i + customersPerPage));
             }
 
             let allPagesHTML = '';
@@ -188,273 +291,192 @@ const PivotTable = () => {
                 let pageHTML = `
                     <div class="page" ${isLastPage ? '' : 'style="page-break-after: always;"'}>
                         <div class="header">
-                            <h1>Combined Report - Page ${pageIndex + 1} of ${customerGroups.length}</h1>
-                            <p>License Allocation Report with License Details</p>
-                            <p>Generated on: ${dateStr}</p>
-                            <p>Customers: ${customerGroup.join(', ')}</p>
+                            <h1>Combined Report${filterInfo} - Page ${pageIndex + 1} of ${customerGroups.length}</h1>
+                            <p>Generated on: ${dateStr} | Records: ${filteredData.pivotTable.length}</p>
+                            <p>Customers on this page: ${customerGroup.join(', ')}</p>
                         </div>
                         
                         <table class="pivot-table">
                             <thead>
                                 <tr>
-                                    <th class="license-sku-header" rowspan="2">License SKU</th>
-                                    <th class="pr-contract-header" rowspan="2">PR Contract</th>
-                                    <th class="purchased-for-header" rowspan="2">Purchased For</th>
-                                    <th class="total-purchased-units-header" rowspan="2">Total Purchased Units</th>
-                                    <th class="available-units-header" rowspan="2">Available Units</th>
-                                    <th class="ims-cost-header" rowspan="2">IMS Cost</th>
-                `;
-
-                customerGroup.forEach(customer => {
-                    pageHTML += `<th class="customer-header" colspan="4">${customer}</th>`;
-                });
-                
-                pageHTML += `
+                                    <th rowspan="2">License SKU</th>
+                                    <th rowspan="2">PR Contract</th>
+                                    <th rowspan="2">Purchased For</th>
+                                    <th rowspan="2">Units</th>
+                                    <th rowspan="2">Available</th>
+                                    <th rowspan="2">IMS Cost</th>
+                                    ${customerGroup.map(customer => 
+                                        `<th colspan="4">${customer}</th>`
+                                    ).join('')}
+                                    ${isLastPage ? '<th colspan="4">Total</th>' : ''}
                                 </tr>
                                 <tr>
-                `;
-
-                customerGroup.forEach(() => {
-                    subColumns.forEach(subCol => {
-                        pageHTML += `<th class="sub-column-header">${subCol.label}</th>`;
-                    });
-                });
-                
-                pageHTML += `
+                                    ${customerGroup.map(() => 
+                                        '<th>Allocated Units</th><th>Total Cost</th><th>Cost/Unit</th><th>Selling/Unit</th>'
+                                    ).join('')}
+                                    ${isLastPage ? '<th>Allocated Units</th><th>Total Cost</th><th>Cost/Unit</th><th>Selling/Unit</th>' : ''}
                                 </tr>
                             </thead>
                             <tbody>
                 `;
 
-                data.pivotTable.forEach(row => {
+                filteredData.pivotTable.forEach(row => {
                     pageHTML += `
-                        <tr class="data-row">
-                            <td class="license-sku-cell">${row.license}</td>
-                            <td class="pr-contract-cell">${row.prContract}</td>
-                            <td class="purchased-for-cell">${row.purchasedFor}</td>
-                            <td class="total-purchased-units-cell">${row.totalPurchasedUnits || ''}</td>
-                            <td class="available-units-cell">${row.availableUnits || ''}</td>
-                            <td class="ims-cost-cell">${row.imsCost ? row.imsCost.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}</td>
+                        <tr>
+                            <td class="license-column">${row.license}</td>
+                            <td>${row.prContract}</td>
+                            <td>${row.purchasedFor}</td>
+                            <td>${formatNumber(row.totalPurchasedUnits)}</td>
+                            <td>${formatNumber(row.availableUnits)}</td>
+                            <td>${formatNumber(row.imsCost, true)}</td>
                     `;
 
                     customerGroup.forEach(customer => {
                         const customerData = row.data[customer] || {};
-                        subColumns.forEach(subCol => {
-                            const value = customerData[subCol.key] || 0;
-                            const formattedValue = value === 0 ? '' : (subCol.key.includes('price') || subCol.key === 'totalCost' ? 
-                                value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) :
-                                value.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 }));
-                            pageHTML += `<td class="data-cell">${formattedValue}</td>`;
-                        });
+                        pageHTML += `
+                            <td>${formatNumber(customerData.allocatedUnits || 0)}</td>
+                            <td>${formatNumber(customerData.totalCost || 0, true)}</td>
+                            <td>${formatNumber(customerData.costPriceUnit || 0, true)}</td>
+                            <td>${formatNumber(customerData.sellingPriceUnit || 0, true)}</td>
+                        `;
                     });
+
+                    // Only add Total column on last page
+                    if (isLastPage) {
+                        pageHTML += `
+                            <td>${formatNumber(row.rowTotals.allocatedUnits || 0)}</td>
+                            <td>${formatNumber(row.rowTotals.totalCost || 0, true)}</td>
+                            <td>${formatNumber(row.rowTotals.costPriceUnit || 0, true)}</td>
+                            <td>${formatNumber(row.rowTotals.sellingPriceUnit || 0, true)}</td>
+                        `;
+                    }
 
                     pageHTML += `</tr>`;
                 });
 
+                // Add totals row for this page (customers on this page + grand total if last page)
                 pageHTML += `
-                            <tr class="totals-row">
-                                <td class="total-label"><strong>Total</strong></td>
-                                <td class="pr-contract-total"></td>
-                                <td class="purchased-for-total"></td>
-                                <td class="total-purchased-units-total"></td>
-                                <td class="available-units-total"></td>
-                                <td class="ims-cost-total"></td>
+                                <tr class="totals-row">
+                                    <td colspan="6"><strong>Totals</strong></td>
                 `;
 
                 customerGroup.forEach(customer => {
-                    const customerTotals = data.columnTotals[customer] || {};
-                    subColumns.forEach(subCol => {
-                        const value = customerTotals[subCol.key] || 0;
-                        const formattedValue = value === 0 ? '' : (subCol.key.includes('price') || subCol.key === 'totalCost' ? 
-                            value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) :
-                            value.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 }));
-                        pageHTML += `<td class="column-total"><strong>${formattedValue}</strong></td>`;
-                    });
+                    const customerTotals = filteredData.columnTotals[customer] || {};
+                    pageHTML += `
+                        <td><strong>${formatNumber(customerTotals.allocatedUnits || 0)}</strong></td>
+                        <td><strong>${formatNumber(customerTotals.totalCost || 0, true)}</strong></td>
+                        <td><strong>${formatNumber(customerTotals.costPriceUnit || 0, true)}</strong></td>
+                        <td><strong>${formatNumber(customerTotals.sellingPriceUnit || 0, true)}</strong></td>
+                    `;
                 });
 
+                // Only add Grand Total column on last page
+                if (isLastPage) {
+                    pageHTML += `
+                        <td><strong>${formatNumber(filteredData.grandTotals.allocatedUnits || 0)}</strong></td>
+                        <td><strong>${formatNumber(filteredData.grandTotals.totalCost || 0, true)}</strong></td>
+                        <td><strong>${formatNumber(filteredData.grandTotals.costPriceUnit || 0, true)}</strong></td>
+                        <td><strong>${formatNumber(filteredData.grandTotals.sellingPriceUnit || 0, true)}</strong></td>
+                    `;
+                }
+
                 pageHTML += `
-                            </tr>
+                                </tr>
                             </tbody>
                         </table>
-                        
-                        ${isLastPage ? `
-                        <div class="data-source-note">
-                            <h3>📋 Data Source Information</h3>
-                            <p><strong>Source Table:</strong> x_hete_hex_sn_lice_customer_licenses_track</p>
-                            <p><strong>Filter Conditions:</strong></p>
-                            <ul>
-                                <li>✓ License field must not be empty</li>
-                                <li>✓ Customer must be active</li>
-                                <li>✓ Excludes sample/test data</li>
-                            </ul>
-                            <p><strong>Raw Filter:</strong> <code>licenseISNOTEMPTY^customer.active=true^licenseNOT LIKEsample</code></p>
-                        </div>
-                        ` : ''}
                     </div>
                 `;
 
                 allPagesHTML += pageHTML;
             });
 
-            // Create complete printable HTML with updated styles for 6 columns
+            // Simple multi-page HTML structure
             const printHTML = `
                 <!DOCTYPE html>
                 <html>
                 <head>
-                    <title>Combined Report - ${dateStr}</title>
-                    <meta charset="utf-8">
+                    <title>Combined Report${filterInfo} - ${dateStr}</title>
                     <style>
-                        * { box-sizing: border-box; }
                         body { 
                             font-family: Arial, sans-serif; 
                             margin: 0; padding: 15px;
-                            background: white; font-size: 10px;
+                            font-size: 8px;
                         }
-                        .page { width: 100%; min-height: 100vh; padding: 15px 0; }
+                        .page { 
+                            width: 100%; 
+                            min-height: 100vh; 
+                            padding: 10px 0; 
+                        }
                         .header { 
-                            text-align: center; margin-bottom: 15px; 
-                            border-bottom: 2px solid #333; padding-bottom: 8px;
+                            text-align: center; 
+                            margin-bottom: 15px; 
+                            border-bottom: 1px solid #333;
+                            padding-bottom: 8px;
                         }
-                        .header h1 { margin: 0; color: #333; font-size: 16px; }
-                        .header p { margin: 4px 0; color: #666; font-size: 10px; }
+                        .header h1 { 
+                            margin: 0; 
+                            color: #333; 
+                            font-size: 14px;
+                        }
+                        .header p { 
+                            margin: 3px 0; 
+                            color: #666; 
+                            font-size: 9px;
+                        }
                         .pivot-table {
-                            width: 100%; border-collapse: collapse; font-size: 6px;
-                            background-color: #ffffff; margin-bottom: 15px;
-                            table-layout: fixed;
+                            width: 100%;
+                            border-collapse: collapse;
+                            font-size: 6px;
+                            margin-bottom: 15px;
                         }
                         .pivot-table th, .pivot-table td {
-                            border: 1px solid #dee2e6; padding: 1px 2px;
-                            text-align: center; word-wrap: break-word;
-                            vertical-align: middle; overflow: hidden;
+                            border: 1px solid #ddd;
+                            padding: 2px;
+                            text-align: center;
+                            word-wrap: break-word;
                         }
-                        .license-sku-header, .license-sku-cell {
-                            text-align: left !important; font-weight: 500;
-                            background-color: #f8f9fa; width: 20%; font-size: 6px; line-height: 1.2;
+                        .pivot-table th {
+                            background-color: #f5f5f5;
+                            font-weight: bold;
+                            font-size: 5px;
                         }
-                        .pr-contract-header, .pr-contract-cell {
-                            text-align: center !important; font-weight: 500;
-                            background-color: #e3f2fd; width: 10%; font-size: 6px;
+                        .license-column {
+                            text-align: left !important;
+                            max-width: 120px;
+                            font-size: 5px;
                         }
-                        .purchased-for-header, .purchased-for-cell {
-                            text-align: center !important; font-weight: 500;
-                            background-color: #f3e5f5; width: 10%; font-size: 6px;
+                        .totals-row {
+                            background-color: #f0f0f0;
+                            font-weight: bold;
                         }
-                        .total-purchased-units-header, .total-purchased-units-cell {
-                            text-align: center !important; font-weight: 500;
-                            background-color: #e8f5e8; width: 8%; font-size: 6px;
+                        @page {
+                            size: A4 landscape;
+                            margin: 0.4in;
                         }
-                        .available-units-header, .available-units-cell {
-                            text-align: center !important; font-weight: 500;
-                            background-color: #fff3e0; width: 8%; font-size: 6px;
-                        }
-                        .ims-cost-header, .ims-cost-cell {
-                            text-align: center !important; font-weight: 500;
-                            background-color: #fce4ec; width: 8%; font-size: 6px;
-                        }
-                        .customer-header {
-                            background-color: #d1ecf1 !important; color: #0c5460 !important;
-                            font-weight: 700; font-size: 6px; width: 18%;
-                        }
-                        .sub-column-header {
-                            background-color: #f8f9fa !important; font-weight: 600;
-                            color: #495057; font-size: 5px; width: 4.5%;
-                        }
-                        .data-cell {
-                            text-align: right !important; font-family: 'Courier New', monospace;
-                            font-size: 5px; width: 4.5%;
-                        }
-                        .column-total {
-                            text-align: right !important; font-weight: 700;
-                            color: #155724; background-color: #d4edda !important;
-                            font-size: 5px; width: 4.5%;
-                        }
-                        .total-label, .pr-contract-total, .purchased-for-total, 
-                        .total-purchased-units-total, .available-units-total, .ims-cost-total {
-                            background-color: #c3e6cb !important; font-weight: 700;
-                            color: #155724; font-size: 6px;
-                        }
-                        .total-label { text-align: left !important; width: 20%; }
-                        .pr-contract-total { width: 10%; }
-                        .purchased-for-total { width: 10%; }
-                        .total-purchased-units-total { width: 8%; }
-                        .available-units-total { width: 8%; }
-                        .ims-cost-total { width: 8%; }
-                        .totals-row { background-color: #d4edda; }
-                        .data-source-note {
-                            background-color: #f8f9fa; border: 1px solid #dee2e6;
-                            border-radius: 5px; padding: 10px; margin-top: 15px; font-size: 8px;
-                        }
-                        .data-source-note h3 { margin: 0 0 8px 0; color: #495057; font-size: 10px; }
-                        .data-source-note p { margin: 4px 0; color: #6c757d; }
-                        .data-source-note ul { margin: 4px 0; padding-left: 15px; }
-                        .data-source-note li { margin: 1px 0; color: #6c757d; }
-                        .data-source-note code {
-                            background-color: #e9ecef; padding: 1px 3px;
-                            border-radius: 2px; font-family: 'Courier New', monospace; font-size: 7px;
-                        }
-                        .print-instructions {
-                            position: fixed; top: 10px; right: 10px;
-                            background: #007bff; color: white; padding: 12px;
-                            border-radius: 5px; font-size: 12px; z-index: 1000; max-width: 300px;
-                        }
-                        .print-button {
-                            background: #28a745; color: white; border: none;
-                            padding: 8px 15px; border-radius: 5px; cursor: pointer;
-                            font-size: 12px; margin-top: 8px; width: 100%;
-                        }
-                        .print-button:hover { background: #218838; }
-                        @page { size: A4 landscape; margin: 0.3in; }
                         @media print {
-                            .print-instructions { display: none !important; }
-                            body { padding: 0; font-size: 6px; }
-                            .page { padding: 3px 0; }
-                            .pivot-table { font-size: 5px; }
-                            .pivot-table th, .pivot-table td { padding: 1px; }
-                            .data-source-note { font-size: 6px; }
-                            .data-source-note h3 { font-size: 8px; }
-                            .data-source-note code { font-size: 5px; }
+                            body { margin: 0; padding: 10px; }
                         }
                     </style>
                 </head>
                 <body>
-                    <div class="print-instructions">
-                        <strong>📄 PDF Export Ready!</strong><br>
-                        <strong>✅ 6 license columns included</strong><br>
-                        <strong>✅ ${customersPerPage} customers per page</strong><br>
-                        <button class="print-button" onclick="window.print()">🖨️ Print / Save as PDF</button>
-                        <br><small>💡 Choose "Save as PDF" and "Landscape" orientation</small>
-                    </div>
                     ${allPagesHTML}
                     <script>
-                        window.addEventListener('load', function() {
-                            console.log('Document loaded with 6 license columns, ready for printing');
-                        });
-                        document.addEventListener('keydown', function(e) {
-                            if ((e.ctrlKey || e.metaKey) && e.key === 'p') {
-                                e.preventDefault();
-                                window.print();
-                            }
-                        });
+                        window.onload = function() {
+                            window.print();
+                        };
                     </script>
                 </body>
                 </html>
             `;
 
-            const printWindow = window.open('', '_blank', 'width=1400,height=900,scrollbars=yes,resizable=yes');
-            
-            if (!printWindow) {
-                alert('❌ Pop-up blocked! Please allow pop-ups for PDF export.');
-                return;
-            }
-
             printWindow.document.write(printHTML);
             printWindow.document.close();
 
-            alert(`✅ PDF export ready with 6 license columns!\n\n📄 ${customerGroups.length} pages with ${customersPerPage} customers per page.\n🖨️ Click "Print / Save as PDF" in the new window.`);
+            alert(`✅ PDF ready! ${customerGroups.length} pages with ALL customers included (Total column on last page only)`);
 
         } catch (error) {
             console.error('Error exporting to PDF:', error);
-            alert(`❌ PDF export failed: ${error.message}`);
+            alert('Failed to export to PDF. Please try again.');
         }
     };
 
@@ -517,7 +539,15 @@ const PivotTable = () => {
                 borderRadius: '5px',
                 marginBottom: '20px'
             }}>
-                <h1 style={{ margin: '0', color: '#333' }}>Combined Report</h1>
+                <div>
+                    <h1 style={{ margin: '0 0 5px 0', color: '#333' }}>Combined Report</h1>
+                    {purchasedForFilter !== 'All' && (
+                        <p style={{ margin: '0', color: '#666', fontSize: '14px' }}>
+                            Filter Applied: <strong>{purchasedForFilter}</strong> 
+                            ({filteredData.filteredCount || filteredData.pivotTable.length} of {data.pivotTable.length} records)
+                        </p>
+                    )}
+                </div>
                 <div style={{ display: 'flex', gap: '10px' }}>
                     <button 
                         onClick={exportToExcel} 
@@ -552,6 +582,43 @@ const PivotTable = () => {
                 </div>
             </div>
 
+            {/* Purchased For Filter Section */}
+            <div className="filter-section">
+                <h3 className="filter-title">🔍 Filter by Purchased For:</h3>
+                <div className="filter-options">
+                    <label className={`filter-option ${purchasedForFilter === 'All' ? 'active' : ''}`}>
+                        <input
+                            type="radio"
+                            name="purchasedForFilter"
+                            value="All"
+                            checked={purchasedForFilter === 'All'}
+                            onChange={(e) => setPurchasedForFilter(e.target.value)}
+                        />
+                        <span className="filter-label">📊 All ({filterCounts.all})</span>
+                    </label>
+                    <label className={`filter-option ${purchasedForFilter === 'EA' ? 'active' : ''}`}>
+                        <input
+                            type="radio"
+                            name="purchasedForFilter"
+                            value="EA"
+                            checked={purchasedForFilter === 'EA'}
+                            onChange={(e) => setPurchasedForFilter(e.target.value)}
+                        />
+                        <span className="filter-label">🏢 EA ({filterCounts.ea})</span>
+                    </label>
+                    <label className={`filter-option ${purchasedForFilter === 'Direct' ? 'active' : ''}`}>
+                        <input
+                            type="radio"
+                            name="purchasedForFilter"
+                            value="Direct"
+                            checked={purchasedForFilter === 'Direct'}
+                            onChange={(e) => setPurchasedForFilter(e.target.value)}
+                        />
+                        <span className="filter-label">🎯 Direct ({filterCounts.direct})</span>
+                    </label>
+                </div>
+            </div>
+
             {/* Pivot Table with 6 License Columns */}
             <div className="pivot-table-wrapper">
                 <table className="pivot-table">
@@ -566,7 +633,7 @@ const PivotTable = () => {
                             <th className="available-units-header" rowSpan="2">Available Units</th>
                             <th className="ims-cost-header" rowSpan="2">IMS Cost</th>
                             {/* Customer headers - each spans 4 columns */}
-                            {data.customers.map((customer, index) => (
+                            {filteredData.customers.map((customer, index) => (
                                 <th key={`customer-${index}`} className="customer-header" colSpan="4">
                                     {customer}
                                 </th>
@@ -577,7 +644,7 @@ const PivotTable = () => {
                         {/* Second header row - Sub-column headers */}
                         <tr>
                             {/* Customer sub-columns */}
-                            {data.customers.map((customer, customerIndex) => (
+                            {filteredData.customers.map((customer, customerIndex) => (
                                 subColumns.map((subCol, subIndex) => (
                                     <th key={`sub-${customerIndex}-${subIndex}`} className="sub-column-header">
                                         {subCol.label}
@@ -593,7 +660,7 @@ const PivotTable = () => {
                         </tr>
                     </thead>
                     <tbody>
-                        {data.pivotTable.map((row, rowIndex) => (
+                        {filteredData.pivotTable.map((row, rowIndex) => (
                             <tr key={`row-${rowIndex}`} className="data-row">
                                 {/* 6 License columns */}
                                 <td className="license-sku-cell">
@@ -615,7 +682,7 @@ const PivotTable = () => {
                                     {formatNumber(row.imsCost, true)}
                                 </td>
                                 {/* Customer data cells */}
-                                {data.customers.map((customer, customerIndex) => {
+                                {filteredData.customers.map((customer, customerIndex) => {
                                     const customerData = row.data[customer] || {};
                                     return subColumns.map((subCol, subIndex) => (
                                         <td key={`data-${customerIndex}-${subIndex}`} className="data-cell">
@@ -654,8 +721,8 @@ const PivotTable = () => {
                                 <strong></strong>
                             </td>
                             {/* Column totals */}
-                            {data.customers.map((customer, customerIndex) => {
-                                const customerTotals = data.columnTotals[customer] || {};
+                            {filteredData.customers.map((customer, customerIndex) => {
+                                const customerTotals = filteredData.columnTotals[customer] || {};
                                 return subColumns.map((subCol, subIndex) => (
                                     <td key={`col-total-${customerIndex}-${subIndex}`} className="column-total">
                                         <strong>{formatNumber(customerTotals[subCol.key] || 0, subCol.isPrice)}</strong>
@@ -665,7 +732,7 @@ const PivotTable = () => {
                             {/* Grand totals */}
                             {subColumns.map((subCol, subIndex) => (
                                 <td key={`grand-total-${subIndex}`} className="grand-total">
-                                    <strong>{formatNumber(data.grandTotals[subCol.key] || 0, subCol.isPrice)}</strong>
+                                    <strong>{formatNumber(filteredData.grandTotals[subCol.key] || 0, subCol.isPrice)}</strong>
                                 </td>
                             ))}
                         </tr>
@@ -678,23 +745,26 @@ const PivotTable = () => {
                 <div className="summary-stats">
                     <div className="stat-item">
                         <span className="stat-label">Unique Customers:</span>
-                        <span className="stat-value">{data.customers.length}</span>
+                        <span className="stat-value">{filteredData.customers.length}</span>
                     </div>
                     <div className="stat-item">
                         <span className="stat-label">Unique License SKUs:</span>
-                        <span className="stat-value">{data.licenses.length}</span>
+                        <span className="stat-value">{filteredData.licenses.length}</span>
                     </div>
                     <div className="stat-item">
                         <span className="stat-label">License-Contract Combinations:</span>
-                        <span className="stat-value">{data.uniqueLicenseContracts || data.pivotTable.length}</span>
+                        <span className="stat-value">
+                            {filteredData.filteredCount || filteredData.pivotTable.length}
+                            {purchasedForFilter !== 'All' && ` (${purchasedForFilter})`}
+                        </span>
                     </div>
                     <div className="stat-item">
                         <span className="stat-label">Total Allocated Units:</span>
-                        <span className="stat-value">{formatNumber(data.grandTotals.allocatedUnits)}</span>
+                        <span className="stat-value">{formatNumber(filteredData.grandTotals.allocatedUnits)}</span>
                     </div>
                     <div className="stat-item">
                         <span className="stat-label">Total Cost:</span>
-                        <span className="stat-value">{formatNumber(data.grandTotals.totalCost, true)}</span>
+                        <span className="stat-value">{formatNumber(filteredData.grandTotals.totalCost, true)}</span>
                     </div>
                 </div>
             </div>
@@ -727,6 +797,9 @@ const PivotTable = () => {
                         <li><strong>License field must not be empty</strong> - Ensures all records have valid license references</li>
                         <li><strong>Customer must be active</strong> - Only includes data for active customers</li>
                         <li><strong>Excludes sample/test data</strong> - Filters out records with sample license data</li>
+                        {purchasedForFilter !== 'All' && (
+                            <li><strong>Purchased For filter: {purchasedForFilter}</strong> - Shows only {purchasedForFilter} records</li>
+                        )}
                     </ul>
                 </div>
                 <div style={{ marginTop: '10px', fontSize: '12px', color: '#6c757d' }}>
